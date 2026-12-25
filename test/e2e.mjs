@@ -39,6 +39,12 @@ for (const p of [phone, desk]) {
   assert.deepEqual(await at(.25), ['2', '1']); assert.deepEqual(await at(.98), ['3', '1']);
   await p.locator('[data-filter=moto]').click(); assert.equal(await p.locator('#products .card:visible').count(), 1, 'סינון המוצרים'); await p.locator('[data-filter=""]').click();
 }
+{ // חלון רחב שהפך לצר: הסצנה מתחלפת לגרסת הטלפון, אחרת המסך נחתך
+  const p = await open(1280, 800), got = []; p.on('request', r => got.push(r.url())); await p.goto(live.url); await p.locator('.stick canvas.on').waitFor({ state: 'attached' });
+  await p.setViewportSize({ width: 393, height: 852 }); await p.waitForFunction(() => { const c = document.querySelector('.stick canvas'); return c.classList.contains('on') && c.width === 900; });
+  assert.ok(got.some(u => u.includes('/phone/000')), 'הסצנה לא התחלפה');
+  for (const id of ['max', 'one', 'moto']) { await p.setViewportSize({ width: 393, height: 750 }); await p.goto(live.url + `p/${id}/`); const r = await p.locator('.buy .btn').boundingBox(); assert.ok(r.y + r.height <= 750, `כפתור הקנייה מתחת לקפל: ${id} ${r.y + r.height}`); }
+}
 { // העדפת פחות תנועה: תמונה אחת, בלי גלילה ארוכה
   const c = await browser.newContext({ viewport: { width: 390, height: 664 }, reducedMotion: 'reduce' }), p = await c.newPage(); await p.goto(live.url);
   assert.equal(await p.locator('.scene.flat').count(), 1); assert.ok(await p.evaluate(() => document.querySelector('.scene').offsetHeight < 700));

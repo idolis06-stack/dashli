@@ -60,8 +60,8 @@ const mail = store.email ? `<a href="mailto:${store.email}">${store.email}</a>` 
 
 const assets = { 'style.css': readFileSync('src/style.css', 'utf8'), 'app.js': readFileSync('src/app.js', 'utf8') };
 assets['data.js'] = 'window.SHOP=' + JSON.stringify({
-  name: store.name, open: store.ordersOpen, scene: { desk: SCENE.desk, phone: SCENE.phone }, email: store.email, paypalClientId: store.paypalClientId, paypalMe: store.paypalMe, gaId: store.gaId,
-  products: Object.fromEntries(products.map(p => [p.id, { name: p.name, buyable: buyable(p), pics: { '': p.images[0], ...p.variantImages }, price: p.price, variants: p.variants, ship: p.ship }]))
+  name: store.name, open: store.ordersOpen, icons: Object.fromEntries(['cart', 'trash', 'shield', 'back'].map(k => [k, icon(k)])), scene: { desk: SCENE.desk, phone: SCENE.phone }, email: store.email, paypalClientId: store.paypalClientId, paypalMe: store.paypalMe, gaId: store.gaId,
+  products: Object.fromEntries(products.map(p => [p.id, { name: p.name, from: priceText(p), sold: !!p.soldOut, buyable: buyable(p), pics: { '': p.images[0], ...p.variantImages }, price: p.price, variants: p.variants, ship: p.ship }]))
 }).replace(/</g, '\\u003c') + ';';
 const hash = createHash('sha256').update(Object.values(assets).join('')).digest('hex').slice(0, 8);
 
@@ -80,13 +80,13 @@ const page = ({ path, title, desc, body, ld }) => {
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">דילוג לתוכן</a>
 <aside class="bar" aria-label="הודעה">${store.ordersOpen ? 'תשלום ב-PayPal <i></i> 14 יום לביטול' : 'החנות נפתחת להזמנות בקרוב'}</aside>
-<div class="sheet"><header class="top"><details class="menu"><summary aria-label="תפריט">${icon('menu')}</summary><nav aria-label="תפריט נייד">${NAV(base)}</nav></details><nav class="wide" aria-label="ראשי">${NAV(base)}</nav><a class="logo" href="${base || './'}">${logo}</a><button class="cartBtn" type="button" data-cart aria-label="סל הקניות">${icon('cart')}<span data-count>0</span></button></header>
+<div class="sheet"><div class="dust" aria-hidden="true"><canvas></canvas></div><header class="top"><details class="menu"><summary aria-label="תפריט">${icon('menu')}</summary><nav aria-label="תפריט נייד">${NAV(base)}</nav></details><nav class="wide" aria-label="ראשי">${NAV(base)}</nav><a class="logo" href="${base || './'}">${logo}</a><button class="cartBtn" type="button" data-cart aria-label="סל הקניות">${icon('cart')}<span data-count>0</span></button></header>
 <main id="main">${body(base)}</main></div>
 <footer><div class="wrap"><div class="cols"><div><a class="logo" href="${base || './'}">${logo}</a><p>מסכים וגאדג'טים לרכב.</p><p>יצירת קשר: ${mail}</p></div>
 <nav aria-label="מוצרים"><h2>מוצרים</h2>${categories.map(c => `<a href="${base}#products" data-goto="${c.id}">${esc(c.name)}</a>`).join('')}</nav>
 <nav aria-label="מידע"><h2>מידע</h2><a href="${base}info/#shipping">משלוחים</a><a href="${base}info/#cancel">ביטולים והחזרות</a><a href="${base}cancel/">ביטול עסקה</a><a href="${base}info/#terms">תקנון</a><a href="${base}info/#privacy">פרטיות</a><a href="${base}info/#a11y">נגישות</a></nav></div>
 <p class="fine">${store.businessName ? `האתר מופעל על ידי ${esc(store.businessName)}${store.businessId ? `, מספר עוסק ${esc(store.businessId)}` : ''}. ` : ''}תמונות המוצר והסצנות באתר הן הדמיות מחשב, והתוכן על המסכים להמחשה. CarPlay הוא סימן מסחר של <bdi>Apple Inc.</bdi> ו-Android Auto הוא סימן מסחר של <bdi>Google LLC</bdi>. ${store.name} היא חנות עצמאית ואינה קשורה לחברות האלה.</p></div></footer>
-<dialog class="cart" aria-label="סל הקניות"><div class="hd"><h2 data-title>הסל</h2><button class="x" type="button" data-close aria-label="סגירה">${icon('x')}</button></div><div class="bd"></div><div class="ft"></div></dialog>
+<dialog class="cart" aria-label="סל הקניות"><div class="hd"><h2><span data-title>הסל</span><i class="pill" data-pill hidden></i></h2><button class="x" type="button" data-close aria-label="סגירה">${icon('x')}</button></div><ol class="prog" data-prog hidden><li>סל</li><li>משלוח</li><li>תשלום</li></ol><div class="bd"></div><div class="ft"></div></dialog>
 </body></html>`;
   mkdirSync(join(out, path), { recursive: true });
   writeFileSync(join(out, path, 'index.html'), html);

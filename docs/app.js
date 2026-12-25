@@ -42,11 +42,12 @@ if ($('[data-filter]') && sessionStorage.getItem('dashli-cat')) { filter(session
    התמונה הראשונה מוצגת מיד. בלי פריימים, בחיבור איטי או בהעדפת פחות תנועה, נשארת תמונה אחת ודף רגיל ---- */
 const scene = $('[data-scene]');
 if (scene) {
-  const phone = matchMedia('(max-width:900px)').matches, set = S.scene[phone ? 'phone' : 'desk'], net = navigator.connection;
+  const narrow = matchMedia('(max-width:900px) and (orientation:portrait)'), net = navigator.connection;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches || net?.saveData || /2g|3g/.test(net?.effectiveType || '');
+  let set = S.scene[narrow.matches ? 'phone' : 'desk'];
   if (calm || !set.count) scene.classList.add('flat');
   else {
-    const canvas = $('canvas', scene), g = canvas.getContext('2d'), frames = [], src = i => `${S.root}${set.path}${String(i).padStart(3, '0')}.webp`;
+    const canvas = $('canvas', scene), g = canvas.getContext('2d'); let frames = [];
     canvas.width = set.width; canvas.height = set.height;
     let drawn = -1, now = 0, goal = 0, raf = 0;
     const nearest = i => { for (let d = 0; d < set.count; d++) { if (frames[i - d]) return i - d; if (frames[i + d]) return i + d; } return -1; };
@@ -70,14 +71,55 @@ if (scene) {
     };
     const load = async () => { // קודם כל פריים שמיני, אחר כך ממלאים את הרווחים
       const order = [8, 4, 2, 1].flatMap((s, k, a) => Array.from({ length: Math.ceil(set.count / s) }, (_, i) => i * s).filter(i => !k || i % a[k - 1]));
-      let failed = 0;
-      const worker = async () => { for (let i; (i = order.shift()) !== undefined;) { try { const im = new Image(); im.src = src(i); await im.decode(); frames[i] = im; if (i === 0) { fit(); track(); } else if (Math.abs(i - goal) < 5) { drawn = -1; kick(); } } catch { if (++failed > 6) { order.length = 0; scene.classList.add('flat'); } } } };
+      let failed = 0; const mine = set, own = frames; // אם הרוחב השתנה באמצע, הטעינה הזאת נעצרת
+      const worker = async () => { for (let i; mine === set && (i = order.shift()) !== undefined;) { try { const im = new Image(); im.src = `${S.root}${mine.path}${String(i).padStart(3, '0')}.webp`; await im.decode(); own[i] = im; if (mine !== set) return; if (i === 0) { fit(); track(); } else if (Math.abs(i - goal) < 5) { drawn = -1; kick(); } } catch { if (++failed > 6) { order.length = 0; scene.classList.add('flat'); } } } };
       await Promise.all(Array.from({ length: 6 }, worker));
     };
     scene.dataset.step = '1'; addEventListener('scroll', track, { passive: true }); addEventListener('resize', () => { fit(); track(); });
+    // מעבר בין רוחב מחשב לטלפון (סיבוב מכשיר, שינוי חלון): מחליפים לסצנה שמתאימה
+    narrow.addEventListener('change', () => { set = S.scene[narrow.matches ? 'phone' : 'desk']; frames = []; canvas.classList.remove('on'); fit(); track(); load(); });
     if (document.readyState === 'complete') load(); else addEventListener('load', load);
   }
 }
+
+/* ---- תנועה עדינה: תוכן שעולה כשמגיעים אליו, וחלקיקים בהירים על הרקע הלבן. בהעדפת פחות תנועה שניהם כבויים ---- */
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+if (!still) {
+  // רק מה שמתחת לקצה המסך בטעינה, כדי ששום דבר שכבר נראה לא ייעלם
+  const items = $$('main h2:not(.stick h2), .card, .steps figure, .bento figure, .story figure, .story p, .night p, .compare table, .box details, .trust li, .specs tr, .inbox li').filter(el => el.getBoundingClientRect().top > innerHeight);
+  const io = new IntersectionObserver(es => {
+    es.filter(e => e.isIntersecting).forEach((e, i) => { e.target.style.setProperty('--d', Math.min(i, 5) * 70 + 'ms'); e.target.classList.replace('rv', 'in'); io.unobserve(e.target); });
+  }, { rootMargin: '0px 3000px -7% 3000px' });
+  items.forEach(el => { el.classList.add('rv'); io.observe(el); });
+}
+const dust = $('.dust canvas');
+if (dust && !still && !navigator.connection?.saveData) {
+  const g = dust.getContext('2d'), R = Math.random, mouse = { x: -999, y: -999 };
+  let W, H, dots = [], last = 0, lastY = scrollY;
+  const make = () => { const far = R() < .14; return { x: R() * W, y: R() * H, r: far ? 5 + R() * 9 : .8 + R() * 1.3, a: far ? .035 + R() * .03 : .13 + R() * .17, vx: (R() - .5) * 5, vy: -2 - R() * 6, k: far ? .05 : .1 + R() * .12, t: R() * 6.3, c: R() < .6 ? '30,107,255' : '70,84,110' }; };
+  const size = () => {
+    const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1);
+    if (w === W && Math.abs(h - H) < 120) return; // סרגל הכתובת בטלפון משנה גובה בזמן גלילה
+    W = w; H = h; dust.width = W * d; dust.height = H * d; dust.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0);
+    dots = Array.from({ length: Math.min(64, Math.round(W * H / 21000)) }, make);
+  };
+  const tick = now => {
+    requestAnimationFrame(tick);
+    if (now - last < 30) return;
+    const dt = Math.min(.05, (now - last) / 1000), dy = scrollY - lastY; last = now; lastY = scrollY;
+    if (document.hidden || $('dialog[open]') || (scene && scene.getBoundingClientRect().bottom > H)) return; // לא נראים, אז לא מציירים
+    g.clearRect(0, 0, W, H);
+    for (const p of dots) {
+      p.t += dt; const mx = p.x - mouse.x, my = p.y - mouse.y, m = Math.hypot(mx, my), push = m < 110 ? (1 - m / 110) * 26 : 0;
+      p.x += (p.vx + Math.sin(p.t * .5) * 3 + push * mx / (m || 1)) * dt; p.y += (p.vy + push * my / (m || 1)) * dt - dy * p.k;
+      p.x = (p.x + W + 40) % (W + 40); p.y = ((p.y % (H + 40)) + H + 40) % (H + 40);
+      g.fillStyle = `rgba(${p.c},${p.a * (.72 + .28 * Math.sin(p.t))})`; g.beginPath(); g.arc(p.x - 20, p.y - 20, p.r, 0, 6.3); g.fill();
+    }
+  };
+  size(); addEventListener('resize', size); requestAnimationFrame(tick);
+  if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { mouse.x = e.clientX + 20; mouse.y = e.clientY + 20; }, { passive: true });
+}
+const pulse = el => { if (!el || still) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
 
 /* ---- סל ---- */
 const variantOf = l => S.products[l.id].variants?.find(v => v.id === l.v);
@@ -87,10 +129,10 @@ const valid = l => S.products[l.id]?.buyable && (!S.products[l.id].variants || v
 let cart = read('cart', []).filter(valid), step = 'cart', order = null;
 const total = () => cart.reduce((s, l) => s + priceOf(l) * l.q, 0);
 const ecom = () => ({ currency: 'ILS', value: total(), items: cart.map(l => ({ item_id: l.id, item_variant: l.v, item_name: nameOf(l), price: priceOf(l), quantity: l.q })) });
-const save = () => { write('cart', cart); const n = cart.reduce((s, l) => s + l.q, 0); $('[data-count]').textContent = n; $('[data-cart]').toggleAttribute('data-empty', !n); $('[data-cart]').setAttribute('aria-label', `סל הקניות, ${n} פריטים`); };
+const save = () => { write('cart', cart); const n = cart.reduce((s, l) => s + l.q, 0); if ($('[data-count]').textContent !== String(n)) { $('[data-count]').textContent = n; pulse($('[data-count]')); } $('[data-cart]').toggleAttribute('data-empty', !n); $('[data-cart]').setAttribute('aria-label', `סל הקניות, ${n} פריטים`); };
 save();
 const dlg = $('dialog.cart'), body = $('.bd', dlg), foot = $('.ft', dlg);
-const show = s => { step = s; render(); body.scrollTop = 0; if (!dlg.open) dlg.showModal(); };
+const show = s => { step = s; render(); body.scrollTop = 0; body.classList.remove('enter'); void body.offsetWidth; body.classList.add('enter'); if (!dlg.open) dlg.showModal(); };
 $('[data-cart]').addEventListener('click', () => { show('cart'); ev('view_cart', ecom()); });
 $('[data-close]').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
@@ -100,8 +142,8 @@ const pdp = $('[data-product]');
 if (pdp) {
   const id = pdp.dataset.product, line = () => ({ id, v: $('[name=v]:checked', pdp)?.value, q: 1 });
   ev('view_item', { items: [{ item_id: id, item_name: S.products[id].name }] });
-  const pic = src => { $('[data-main]').src = src; $$('[data-img]').forEach(x => x.setAttribute('aria-current', x.dataset.img === src)); };
-  $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => { $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); }); pic(r.dataset.pic); }));
+  const pic = src => { const m = $('[data-main]'); if (m.getAttribute('src') !== src) { m.src = src; if (!still) m.animate([{ opacity: 0, transform: 'scale(1.03)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }); } $$('[data-img]').forEach(x => x.setAttribute('aria-current', x.dataset.img === src)); };
+  $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => { $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); pulse(x); }); pic(r.dataset.pic); }));
   $$('[data-img]').forEach(b => b.addEventListener('click', () => pic(b.dataset.img)));
   $$('[data-add]').forEach(b => b.addEventListener('click', () => {
     const l = line(), same = cart.find(x => x.id === l.id && x.v === l.v);
@@ -180,20 +222,23 @@ const check = to => {
   if (to.zip && !/^\d{7}$/.test(to.zip)) return ['zip', 'מיקוד בישראל הוא 7 ספרות. אפשר גם להשאיר ריק.'];
 };
 const newId = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `D${p(d.getMonth() + 1)}${p(d.getDate())}-${Array.from(crypto.getRandomValues(new Uint8Array(4)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')}`; };
-const sumRow = () => `<div class="tot"><span>לתשלום</span><span>${nis(total())}</span></div>`;
+const sumRow = () => `<div class="tot"><span>לתשלום</span><b>${nis(total())}</b></div>`;
 const render = () => {
   $('[data-title]').textContent = { cart: 'הסל', form: 'פרטים למשלוח', pay: 'תשלום', done: 'ההזמנה התקבלה' }[step];
+  const n = cart.reduce((s, l) => s + l.q, 0), at = ['cart', 'form', 'pay'].indexOf(step), pill = $('[data-pill]'), prog = $('[data-prog]');
+  pill.hidden = step !== 'cart' || !n; pill.textContent = n === 1 ? 'מוצר אחד' : `${n} מוצרים`;
+  prog.hidden = !n || at < 0; [...prog.children].forEach((li, i) => { li.className = i < at ? 'was' : ''; if (i === at) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
   if (step === 'done') {
-    body.innerHTML = `<p>תודה, ${esc(order.to.name)}.</p><p style="margin-top:10px">מספר ההזמנה: <b>${order.id}</b></p><p style="margin-top:10px">${order.paid ? 'התשלום עבר.' : 'התשלום נמצא בבדיקה ב-PayPal.'} ${order.sent === false ? `פרטי המשלוח עוד לא הגיעו אלינו. האתר ינסה שוב כשתחזרו אליו. ליתר ביטחון כתבו ל-${esc(S.email)} עם מספר ההזמנה.` : 'נכתוב לכם למייל כשהחבילה תצא.'}</p>`;
+    body.innerHTML = `<span class="orb ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><p>תודה, ${esc(order.to.name)}.</p><p style="margin-top:10px">מספר ההזמנה: <b>${order.id}</b></p><p style="margin-top:10px">${order.paid ? 'התשלום עבר.' : 'התשלום נמצא בבדיקה ב-PayPal.'} ${order.sent === false ? `פרטי המשלוח עוד לא הגיעו אלינו. האתר ינסה שוב כשתחזרו אליו. ליתר ביטחון כתבו ל-${esc(S.email)} עם מספר ההזמנה.` : 'נכתוב לכם למייל כשהחבילה תצא.'}</p>`;
     foot.innerHTML = '<button class="btn full" type="button">סגירה</button>'; foot.firstChild.onclick = () => dlg.close(); return;
   }
   if (!cart.length) {
-    body.innerHTML = `<p>הסל ריק.</p>${S.open ? '' : '<p class="note">החנות עוד לא נפתחה להזמנות.</p>'}`;
-    foot.innerHTML = '<button class="btn ghost full" type="button">חזרה לחנות</button>'; foot.firstChild.onclick = () => dlg.close(); return;
+    body.innerHTML = `<div class="none"><span class="orb">${S.icons.cart}</span><h3>הסל עוד ריק</h3><p>${S.open ? 'מה שתוסיפו יחכה לכם כאן.' : 'החנות נפתחת להזמנות בקרוב. בינתיים אפשר להכיר את המוצרים.'}</p></div><ul class="picks">${Object.entries(S.products).filter(([, p]) => !p.sold && p.from).slice(0, 3).map(([id, p]) => `<li><a href="${S.root}p/${id}/"><img src="${S.root}media/${p.pics['']}.webp" alt="" width="68" height="68"><b>${esc(p.name)}</b><span>${p.from}</span></a></li>`).join('')}</ul>`;
+    foot.innerHTML = '<button class="btn full" type="button">להמשיך לגלוש</button>'; foot.firstChild.onclick = () => dlg.close(); return;
   }
   if (step === 'cart') {
-    body.innerHTML = cart.map((l, i) => `<div class="ln"><img src="${S.root}media/${S.products[l.id].pics[l.v] || S.products[l.id].pics['']}.webp" alt=""><b>${esc(nameOf(l))}</b><b>${nis(priceOf(l) * l.q)}</b><div class="qty"><button type="button" data-q="-1" data-i="${i}" aria-label="פחות">−</button><b>${l.q}</b><button type="button" data-q="1" data-i="${i}" aria-label="עוד" ${l.q > 9 ? 'disabled' : ''}>+</button></div><button type="button" class="rm" data-i="${i}">הסרה</button><small>משלוח: ${S.products[l.id].ship.min} עד ${S.products[l.id].ship.max} ימי עסקים</small></div>`).join('');
-    foot.innerHTML = sumRow() + '<button class="btn full" type="button">המשך לפרטי משלוח</button>';
+    body.innerHTML = `<ul class="lines">${cart.map((l, i) => { const p = S.products[l.id], v = variantOf(l); return `<li class="ln"><a class="th" href="${S.root}p/${l.id}/" tabindex="-1" aria-hidden="true"><img src="${S.root}media/${p.pics[l.v] || p.pics['']}.webp" alt=""></a><div class="nm"><b>${esc(p.name)}</b>${v ? `<span>${esc(v.name)}</span>` : ''}<small>מגיע תוך ${p.ship.min} עד ${p.ship.max} ימי עסקים</small></div><button type="button" class="rm" data-i="${i}" aria-label="הסרה: ${esc(nameOf(l))}">${S.icons.trash}</button><div class="qty"><button type="button" data-q="-1" data-i="${i}" aria-label="פחות">−</button><b>${l.q}</b><button type="button" data-q="1" data-i="${i}" aria-label="עוד" ${l.q > 9 ? 'disabled' : ''}>+</button></div><b class="lp">${nis(priceOf(l) * l.q)}</b></li>`; }).join('')}</ul>`;
+    foot.innerHTML = sumRow() + `<button class="btn full" type="button">המשך לפרטי משלוח</button><ul class="safe"><li>${S.icons.shield}תשלום ב-PayPal</li><li>${S.icons.back}14 יום לביטול</li></ul>`;
     $('.btn', foot).onclick = () => { show('form'); ev('begin_checkout', ecom()); };
   } else if (step === 'form') {
     const to = read('address', {});
@@ -226,8 +271,13 @@ body.addEventListener('click', e => {
   const b = e.target.closest('[data-i]'); if (!b) return;
   const l = cart[+b.dataset.i], sel = b.dataset.q ? `[data-q="${b.dataset.q}"][data-i="${b.dataset.i}"]` : null;
   if (sel) l.q += +b.dataset.q; else l.q = 0;
-  if (l.q < 1) { ev('remove_from_cart', { items: [{ item_id: l.id }] }); cart.splice(+b.dataset.i, 1); }
-  save(); render(); ((sel && $(sel, body)) || $('[data-close]')).focus();
+  const gone = l.q < 1, row = b.closest('.ln');
+  if (gone) { ev('remove_from_cart', { items: [{ item_id: l.id }] }); cart.splice(+b.dataset.i, 1); }
+  const redraw = () => { render(); if (!cart.length) { body.classList.remove('enter'); void body.offsetWidth; body.classList.add('enter'); } else pulse($('.tot b', foot)); ((sel && $(sel, body)) || $('[data-close]')).focus(); };
+  save();
+  if (!gone || still) return redraw();
+  body.inert = true; // השורה נסגרת, ורק אז מציירים מחדש
+  row.animate([{ height: row.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0, paddingBlock: 0, marginBottom: '-12px', transform: 'translateX(-24px)' }], { duration: 260, easing: 'ease', fill: 'forwards' }).finished.finally(() => { body.inert = false; redraw(); });
 });
 
 /* ---- טופס ביטול ---- */
