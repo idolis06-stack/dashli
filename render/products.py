@@ -137,6 +137,11 @@ def P_max(ui='max-split.png', cam=(-1.9, -8.6, 2.0), at=(0, 0, .66), lens=108):
     studio(cam, at, lens)
 def P_max2():
     P_max('max-home.png', (5.4, -6.2, 1.9), (.06, .05, .66), 116)
+def phone(loc, rot):
+    # טלפון בגודל אמיתי ביחס למסך (יחידה = 10 ס"מ), כדי שיהיה ברור שהמסך הוא מכשיר נפרד
+    e = empty(loc, rot); slab(.73, 1.5, .08, .1, mat('phone', (.30, .32, .36), .25, .9), parent=e, bevel=.02, seg=4)
+    slab(.705, 1.475, .012, .09, glass(), parent=e, pos=(0, -.042, 0), bevel=.005, seg=2); quad(.675, 1.406, uimat('phone.png'), -.0535, e)
+def P_maxphone(): P_max(cam=(-1.4, -9.2, 2.1), at=(.42, -.2, .7), lens=85); phone((1.86, -.35, .755), (-9, 0, -13))
 def reverse_cam(at, rz=0, s=1):
     e = empty(at, (0, 0, rz)); e.scale = (s, s, s)
     slab(.26, .26, .24, .05, plastic(), parent=e, pos=(0, 0, .2), bevel=.03); cyl(.1, .06, satin(), parent=e, pos=(0, -.14, .2), rot=(90, 0, 0)); cyl(.075, .03, glass(), parent=e, pos=(0, -.172, .2), rot=(90, 0, 0), bevel=.01)
@@ -216,7 +221,7 @@ def P_starter():
         tube([tuple(base.matrix_basis @ Vector((-.42, 0, 0))), (x*1.9-.35, -.62, .05), (x*2.2, -.1, .1), (x*1.5+.02, .02, .42), (x*1.2, 0, .5)], .045, m)
     studio((-1.1, -8.4, 3.0), (-.04, -.3, .4), 97)
 
-JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'one-1': P_one, 'one-2': P_one2, 'one-cam': P_onecam, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-1': P_moto, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'inflator-1': P_inflator, 'starter-1': P_starter}
+JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'max-phone': P_maxphone, 'one-1': P_one, 'one-2': P_one2, 'one-cam': P_onecam, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-1': P_moto, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'inflator-1': P_inflator, 'starter-1': P_starter}
 for n, f in JOBS.items():
     if ONLY and n not in ONLY: continue
     t = time.time(); s = reset(); f(); s.render.filepath = os.path.join(OUT, n + '.png'); bpy.ops.render.render(write_still=True); print('DONE', n, round(time.time()-t, 1), flush=True)

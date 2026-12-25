@@ -36,11 +36,11 @@
       ],
       "box": ["מסך", "תושבת", "מדבקה", "כבל חשמל", "כבל וידאו למצלמה", "מדריך", "מצלמת רוורס, רק בגרסה עם מצלמה"],
       "audio": ["speaker", "fm", "aux"],
-      "images": ["max-1", "max-2", "max-cam"],
+      "images": ["max-1", "max-phone", "max-2", "max-cam"],
       "note": "הקול לא עובר לרכב ב-Bluetooth. שומעים ברמקול של המסך, או דרך רמקולי הרכב ב-FM או בכבל AUX. כבל AUX לא כלול.",
       "chips": [
         ["phone", "CarPlay ו-Android Auto"],
-        ["screen", "מסך רחב, 10.26 אינץ'"],
+        ["screen", "מסך 10.26 אינץ', כלול"],
         ["radio", "הרדיו נשאר במקום"],
         ["camera", "גרסה עם מצלמת רוורס"]
       ],
@@ -75,7 +75,7 @@
       "variantImages": { "cam": "one-cam" },
       "chips": [
         ["phone", "CarPlay ו-Android Auto"],
-        ["screen", "מסך קומפקטי, 7 אינץ'"],
+        ["screen", "מסך 7 אינץ', כלול"],
         ["radio", "הרדיו נשאר במקום"],
         ["camera", "גרסה עם מצלמת רוורס"]
       ]
@@ -102,7 +102,7 @@
       "images": ["turn-1", "turn-2"],
       "chips": [
         ["phone", "CarPlay ו-Android Auto"],
-        ["screen", "מסך 8 אינץ'"],
+        ["screen", "מסך 8 אינץ', כלול"],
         ["rotate", "עובד לגובה ולרוחב"],
         ["radio", "הרדיו נשאר במקום"]
       ]
@@ -155,7 +155,7 @@
       "images": ["moto-1"],
       "chips": [
         ["phone", "CarPlay ו-Android Auto"],
-        ["screen", "5 או 7 אינץ'"]
+        ["screen", "מסך 5 או 7 אינץ', כלול"]
       ]
     },
     {
@@ -237,7 +237,7 @@
       "audio": [],
       "images": ["headrest-1"],
       "chips": [],
-      "note": "המסך או הטאבלט שבתמונה לא כלולים."
+      "note": "התושבת בלבד. המסך או הטאבלט שבתמונה לא כלולים."
     },
     {
       "id": "starter",
