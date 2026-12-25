@@ -1,0 +1,22 @@
+# Dashli
+
+חנות סטטית בעברית למסכי CarPlay ניידים. בלי תלויות: Node בונה את `data/` ואת `src/` לתיקיית `docs/`, וממנה GitHub Pages מגיש.
+
+```
+node build.mjs        # בנייה
+node test/e2e.mjs     # בדיקת קנייה מלאה מול PayPal ו-FormSubmit מדומים (צריך Playwright)
+```
+
+## עדכון מוצר (`data/catalog.json`)
+- `verified`: רק אחרי שהדגם המדויק אומת אצל הספק. אז ממלאים `price`, `ship: {min, max}` בימי עסקים, `specs`, `box`, `audio` (`bluetooth` / `aux` / `fm`) ו-`images` (נתיב בתוך `docs/`, למשל `img/one-1.jpg`). בלי `verified` המחיר והמפרט לא מתפרסמים.
+- `orders`: המתג שפותח או סוגר הזמנות למוצר. במוצר עם `needsApproval` (משדר אלחוטית) חייבים גם `approval`, כלומר מספר האישור או הפניה לתשובת משרד התקשורת.
+- `tempPrice`: מחיר זמני לתכנון. לא מוצג באתר.
+- אין לשמור כאן ספקים או עלויות. הבנייה נכשלת אם הם נמצאים בקובץ.
+
+## פתיחת החנות (`data/store.json`)
+`ordersOpen: true` הוא המתג הראשי. הוא דורש `email`, `businessName`, `businessId`, `taxNote`, `warrantyMonths` ואמצעי תשלום:
+- `paypalClientId` (עדיף): PayPal בתוך האתר, עם סכום נעול ואישור תשלום אוטומטי. זה מזהה ציבורי. את ה-Secret לא שמים כאן.
+- `paypalMe`: קישור פשוט, כגיבוי.
+
+FormSubmit שולח מייל אישור בפעם הראשונה, וצריך ללחוץ בו לפני שהזמנות מגיעות. כל עוד החנות סגורה, העמודים מסומנים `noindex`.
+`gaId` מפעיל מדידה ב-Google Analytics.

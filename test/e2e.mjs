@@ -1,0 +1,73 @@
+// בדיקת קנייה מלאה מול שירותים מדומים. הרצה: node test/e2e.mjs [תיקייה לצילומים]
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { readFileSync, existsSync, readdirSync, statSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname } from 'node:path';
+import assert from 'node:assert/strict';
+import { buildDemo } from './demo.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const shots = process.argv[2], tmp = mkdtempSync(join(tmpdir(), 'dashli-'));
+const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const serve = dir => new Promise(ok => { const s = createServer((q, r) => { let f = join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/dashli/, '')); if (f.endsWith('/')) f += 'index.html'; if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': type[extname(f)] || 'text/plain' }).end(readFileSync(f)); }).listen(0, () => ok({ s, url: `http://localhost:${s.address().port}/dashli/` })); });
+const walk = d => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]);
+
+const live = await serve('docs'), me = await serve(buildDemo(tmp + '/me')), sdk = await serve(buildDemo(tmp + '/sdk', { paypalClientId: 'test' }));
+const browser = await chromium.launch(), errors = [];
+const open = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); return p; };
+const phone = await open(390, 664), desk = await open(1280, 800);
+
+// האתר החי: קישורים פנימיים, גלישה לצדדים, כפתור מעל הקפל, ואי אפשר להזמין
+for (const f of walk('docs').filter(f => f.endsWith('.html'))) {
+  const rel = f.slice(5).replace('index.html', '');
+  await phone.goto(live.url + rel);
+  assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'גלישה לצדדים: ' + rel);
+  assert.equal(await phone.locator('[data-add]').count(), 0, 'כפתור קנייה באתר סגור');
+  for (const h of await phone.$$eval('a[href]', a => a.map(x => x.href).filter(h => h.startsWith(location.origin)))) {
+    const u = new URL(h), file = join('docs', u.pathname.replace('/dashli', ''), u.pathname.endsWith('/') ? 'index.html' : '');
+    assert.ok(existsSync(file), `קישור שבור ב-${rel}: ${h}`);
+    if (u.hash) assert.ok(readFileSync(file, 'utf8').includes(`id="${u.hash.slice(1)}"`), `עוגן שבור ב-${rel}: ${h}`);
+  }
+}
+await phone.goto(live.url); await desk.goto(live.url);
+const cta = await phone.locator('.hero .btn').boundingBox(); assert.ok(cta.y + cta.height <= 664, 'הכפתור מתחת לקפל');
+for (const p of [phone, desk]) { await p.getByLabel('אין').first().check({ force: true }); await p.locator('[name=aux][value=n]').check({ force: true }); assert.match(await p.locator('[data-result]').innerText(), /FM/); }
+if (shots) for (const [p, n] of [[phone, 'phone'], [desk, 'desk']]) {
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/${n}-top.png` }); await p.screenshot({ path: `${shots}/${n}-full.png`, fullPage: true });
+  await p.goto(live.url + 'p/one/'); await p.screenshot({ path: `${shots}/${n}-product.png` });
+}
+
+const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה', phone: '050-1234567', email: 'a@b.co', street: 'הרצל 1', city: 'חיפה', ...over }; for (const k in v) await p.locator(`#addr [name=${k}]`).fill(v[k]); };
+
+// PayPal.me: השליחה הראשונה נכשלת, ההזמנה נשמרת ונשלחת שוב
+{
+  const p = await open(390, 664), sent = []; let fail = 1;
+  await p.route('https://formsubmit.co/**', r => { if (fail-- > 0) return r.fulfill({ status: 500, body: '{}' }); sent.push(r.request().postDataJSON()); return r.fulfill({ json: { success: 'true' }, headers: { 'access-control-allow-origin': '*' } }); });
+  await p.goto(me.url + 'p/camera/?utm_source=tiktok');
+  await p.locator('[value=max]').check({ force: true }); assert.equal(await p.locator('.price').innerText(), '₪300');
+  await p.locator('.buy [data-add]').click(); await p.getByLabel('עוד').click();
+  assert.match(await p.locator('.ft .tot').innerText(), /₪600/);
+  if (shots) await p.screenshot({ path: `${shots}/cart.png` });
+  await p.locator('.ft .btn').first().click(); await fill(p, { phone: '12' }); await p.locator('.ft .btn').first().click();
+  assert.match(await p.locator('#addr .err').innerText(), /טלפון/);
+  await fill(p); await p.locator('.ft .btn').first().click();
+  assert.match(await p.locator('#pp a').getAttribute('href'), /demo\/600ILS$/);
+  await p.waitForFunction(() => /התקבלו/.test(document.querySelector('#sendState').textContent));
+  assert.equal(sent.length, 1); assert.match(sent[0]['מקור הגעה'], /tiktok/); assert.match(sent[0]['מוצרים'], /Dashli Max/);
+  if (shots) await p.screenshot({ path: `${shots}/pay.png` });
+  await p.reload(); assert.equal(await p.locator('[data-count]').innerText(), '2', 'הסל לא שרד');
+}
+// PayPal מוטמע: הסכום, הכתובת, אישור והתרוקנות הסל
+{
+  const p = await open(1280, 800), sent = [];
+  await p.route('https://formsubmit.co/**', r => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { success: 'true' }, headers: { 'access-control-allow-origin': '*' } }); });
+  await p.route('https://www.paypal.com/**', r => r.fulfill({ contentType: 'text/javascript', body: `window.paypal={Buttons:o=>({render:async el=>{const b=document.createElement('button');b.id='fake';b.textContent='PayPal';b.onclick=async()=>{o.onClick();await o.createOrder({}, {order:{create:x=>{window.made=x}}});await o.onApprove({}, {order:{capture:async()=>({purchase_units:[{payments:{captures:[{id:'CAP1',status:'COMPLETED'}]}}]})}})};el.append(b)}})}` }));
+  await p.goto(sdk.url + 'p/one/'); await p.locator('.buy [data-add]').click(); await p.locator('.ft .btn').first().click(); await fill(p); await p.locator('.ft .btn').first().click(); await p.locator('#fake').click();
+  await p.getByText('התשלום עבר').waitFor();
+  const u = await p.evaluate(() => window.made.purchase_units[0]); assert.equal(u.amount.value, '100.00'); assert.equal(u.shipping.address.country_code, 'IL');
+  await p.waitForFunction(() => JSON.parse(localStorage['dashli-outbox']).length === 0);
+  assert.equal(sent[0]['מזהה תשלום'], 'CAP1'); assert.equal(await p.locator('[data-count]').innerText(), '0');
+}
+assert.deepEqual(errors, []);
+await browser.close(); [live, me, sdk].forEach(x => x.s.close());
+console.log('הכול עבר');

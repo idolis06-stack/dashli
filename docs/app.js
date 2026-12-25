@@ -1,0 +1,203 @@
+'use strict';
+(() => {
+const S = window.SHOP, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const nis = n => '₪' + n.toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem('dashli-' + k)) ?? d; } catch { return d; } };
+const write = (k, v) => { try { localStorage.setItem('dashli-' + k, JSON.stringify(v)); } catch {} };
+
+/* ---- מדידה: כל שלב במשפך. לא נשלחים פרטים אישיים ---- */
+window.dataLayer = window.dataLayer || [];
+function gtag() { dataLayer.push(arguments); }
+if (S.gaId) {
+  gtag('js', new Date()); gtag('config', S.gaId);
+  document.head.append(Object.assign(document.createElement('script'), { async: true, src: 'https://www.googletagmanager.com/gtag/js?id=' + S.gaId }));
+}
+const ev = (name, data = {}) => gtag('event', name, { transport_type: 'beacon', ...data });
+const loadedAs = document.prerendering ? 'prerender' : document.visibilityState;
+ev('load_state', { state: loadedAs });
+let seen = false;
+const onVisible = () => { if (!seen && document.visibilityState === 'visible' && !document.prerendering) { seen = true; ev('page_visible', { was: loadedAs, after_ms: Math.round(performance.now()) }); } };
+onVisible(); document.addEventListener('visibilitychange', onVisible); document.addEventListener('prerenderingchange', onVisible);
+[5, 15, 30, 60].forEach(s => setTimeout(() => document.visibilityState === 'visible' && ev('time_on_page', { seconds: s }), s * 1000));
+const depth = new Set();
+addEventListener('scroll', () => { const h = document.documentElement, pc = (scrollY + innerHeight) / h.scrollHeight * 100; [25, 50, 75].forEach(t => { if (pc >= t && !depth.has(t)) { depth.add(t); ev('scroll_depth', { percent: t }); } }); }, { passive: true });
+const params = new URLSearchParams(location.search), utm = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].filter(k => params.has(k)).map(k => `${k}=${params.get(k)}`).join(' ');
+if (utm) write('source', utm);
+
+/* ---- עמוד הבית ---- */
+$$('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  $('.stage').dataset.show = b.dataset.tab;
+  $$('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b)); ev('hero_tab', { tab: b.dataset.tab });
+}));
+$$('[data-ev]').forEach(b => b.addEventListener('click', () => ev(b.dataset.ev)));
+$('.fit')?.addEventListener('change', e => {
+  const f = new FormData(e.currentTarget), bt = f.get('bt'), aux = f.get('aux');
+  const say = (h, p) => { $('[data-result]').innerHTML = `<h3>${h}</h3><p>${p}</p>`; };
+  if (bt === 'y') say('חפשו חיבור Bluetooth', 'המסך יכול להתחבר לרדיו כמו טלפון, אם המפרט שלו כולל שליחת קול ב-Bluetooth. בלי כבלים בין המסך לרדיו.');
+  else if (aux === 'y') say('חפשו יציאת AUX', 'כבל קצר מהמסך לשקע ברדיו. זה גם החיבור הכי פחות רגיש להפרעות.');
+  else if (!bt || !aux) return;
+  else if (bt === 'n' && aux === 'n') say('חפשו שידור FM', 'המסך משדר בתדר פנוי והרדיו קולט אותו כמו תחנה. עובד עם רדיו ישן, אבל באזורים צפופים ייתכנו הפרעות.');
+  else say('בדקו לפני שמזמינים', 'חפשו שקע עגול עם הכיתוב AUX ליד הרדיו או בתא שבין המושבים, ובתפריט הרדיו חפשו BT Audio. אם אין אף אחד מהם, חפשו מסך עם שידור FM.');
+  ev('fit_check', { bt, aux });
+});
+
+/* ---- סל ---- */
+const variantOf = l => S.products[l.id].variants?.find(v => v.id === l.v);
+const priceOf = l => variantOf(l)?.price ?? S.products[l.id].price;
+const nameOf = l => S.products[l.id].name + (l.v ? `, ${variantOf(l).name}` : '');
+const valid = l => S.products[l.id]?.buyable && (!S.products[l.id].variants || variantOf(l)) && Number.isInteger(l.q) && l.q > 0 && l.q <= 10;
+let cart = read('cart', []).filter(valid), step = 'cart', order = null;
+const total = () => cart.reduce((s, l) => s + priceOf(l) * l.q, 0);
+const ecom = () => ({ currency: 'ILS', value: total(), items: cart.map(l => ({ item_id: l.id, item_variant: l.v, item_name: nameOf(l), price: priceOf(l), quantity: l.q })) });
+const save = () => { write('cart', cart); $('[data-count]').textContent = cart.reduce((s, l) => s + l.q, 0); };
+save();
+const dlg = $('dialog.cart'), body = $('.bd', dlg), foot = $('.ft', dlg);
+const show = s => { step = s; render(); body.scrollTop = 0; if (!dlg.open) dlg.showModal(); };
+$('[data-cart]').addEventListener('click', () => { show('cart'); ev('view_cart', ecom()); });
+$('[data-close]').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+/* ---- עמוד מוצר ---- */
+const pdp = $('[data-product]');
+if (pdp) {
+  const id = pdp.dataset.product, line = () => ({ id, v: $('[name=v]:checked', pdp)?.value, q: 1 });
+  ev('view_item', { items: [{ item_id: id, item_name: S.products[id].name }] });
+  $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); })));
+  $$('[data-img]').forEach(b => b.addEventListener('click', () => { $('[data-main]').src = b.dataset.img; $$('[data-img]').forEach(x => x.setAttribute('aria-current', x === b)); }));
+  $$('[data-add]').forEach(b => b.addEventListener('click', () => {
+    const l = line(), same = cart.find(x => x.id === l.id && x.v === l.v);
+    if (same) same.q = Math.min(10, same.q + 1); else cart.push(l);
+    save(); show('cart');
+    ev('add_to_cart', { currency: 'ILS', value: priceOf(l), items: [{ item_id: id, item_variant: l.v, item_name: nameOf(l), price: priceOf(l), quantity: 1 }] });
+  }));
+  const main = $('.buy [data-add]'), bar = $('.buybar');
+  if (main && bar) new IntersectionObserver(([e]) => bar.classList.toggle('on', !e.isIntersecting)).observe(main);
+}
+
+/* ---- שליחת פרטי הזמנה: נשמרת בתור עד שהיא מצליחה ---- */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const post = async data => {
+  const r = await fetch('https://formsubmit.co/ajax/' + S.email, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _template: 'table', _captcha: 'false', ...data }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || String(j.success) === 'false') throw new Error('send failed');
+};
+let flushing = null;
+const flush = () => flushing ||= (async () => {
+  for (const item of read('outbox', [])) for (let i = 0; i < 3; i++) {
+    try { await post(item.data); write('outbox', read('outbox', []).filter(x => x.key !== item.key)); ev('order_details_sent', { order_id: item.id }); break; }
+    catch { ev('order_details_failed', { order_id: item.id, attempt: i + 1 }); if (i < 2) await wait(1500 * 2 ** i); }
+  }
+})().finally(() => { flushing = null; });
+const queue = async (id, status, data) => {
+  const key = id + '/' + status;
+  if (!read('sent', []).includes(key)) { write('outbox', [...read('outbox', []), { key, id, data }]); write('sent', [...read('sent', []), key].slice(-30)); }
+  if (flushing) await flushing;
+  await flush();
+  return !read('outbox', []).some(x => x.key === key);
+};
+if (S.email) { flush(); addEventListener('online', flush); }
+const details = (o, status) => ({
+  _subject: `${status} ${o.id} · ${nis(o.total)}`, 'מצב': status, 'מספר הזמנה': o.id, 'סכום': nis(o.total), 'מוצרים': o.lines.join('\n'),
+  'שם': o.to.name, 'טלפון': o.to.phone, 'מייל': o.to.email, 'רחוב': o.to.street, 'דירה': o.to.apt || '-', 'עיר': o.to.city, 'מיקוד': o.to.zip || '-', 'הערות': o.to.note || '-',
+  'מזהה תשלום': o.paymentId || '-', 'מקור הגעה': read('source', '-')
+});
+
+/* ---- PayPal ---- */
+let sdk;
+const loadPaypal = () => sdk ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(S.paypalClientId)}&currency=ILS&locale=he_IL&intent=capture`, onload: ok, onerror: () => { sdk = null; no(new Error('paypal')); } })));
+const payButtons = async () => {
+  const o = order, box = $('#pp'), msg = $('#ppMsg');
+  try { await loadPaypal(); } catch { msg.textContent = 'PayPal לא נטען. בדקו את החיבור לאינטרנט.'; box.innerHTML = '<button class="btn full" type="button">ניסיון נוסף</button>'; box.firstChild.onclick = () => show('pay'); return; }
+  if (!box.isConnected) return;
+  box.textContent = '';
+  await window.paypal.Buttons({
+    onClick: () => ev('add_payment_info', { payment_type: 'paypal', ...ecom() }),
+    createOrder: (d, a) => a.order.create({
+      purchase_units: [{ custom_id: o.id, description: `Dashli ${o.id}`, amount: { currency_code: 'ILS', value: o.total.toFixed(2) },
+        shipping: { name: { full_name: o.to.name }, address: { address_line_1: o.to.street, address_line_2: o.to.apt || undefined, admin_area_2: o.to.city, postal_code: o.to.zip || undefined, country_code: 'IL' } } }],
+      application_context: { shipping_preference: 'SET_PROVIDED_ADDRESS' }
+    }),
+    onApprove: async (d, a) => {
+      const cap = (await a.order.capture()).purchase_units[0].payments.captures[0];
+      o.paymentId = cap.id; o.paid = cap.status === 'COMPLETED';
+      ev('purchase', { transaction_id: o.id, ...ecom() });
+      cart = []; save(); show('done');
+      o.sent = await queue(o.id, 'paid', details(o, o.paid ? 'שולם' : 'תשלום בבדיקה')); if (step === 'done') render();
+    },
+    onCancel: () => { msg.textContent = 'התשלום בוטל. הסל נשמר.'; },
+    onError: () => { ev('payment_error', { order_id: o.id }); msg.textContent = 'התשלום לא הושלם. אם קיבלתם אישור מ-PayPal, אל תשלמו שוב וכתבו לנו.'; }
+  }).render(box);
+};
+
+/* ---- מסכי הסל ---- */
+const FIELDS = [['name', 'שם מלא', 'name', 'text'], ['phone', 'טלפון נייד', 'tel', 'tel'], ['email', 'מייל', 'email', 'email'], ['street', 'רחוב ומספר בית', 'address-line1', 'text'], ['apt', 'דירה או קומה (לא חובה)', 'address-line2', 'text'], ['city', 'עיר', 'address-level2', 'text'], ['zip', 'מיקוד (לא חובה)', 'postal-code', 'text']];
+const check = to => {
+  if (!to.name) return ['name', 'חסר שם מלא.'];
+  if (!/^(0|\+?972)\d{8,9}$/.test(to.phone.replace(/[\s-]/g, ''))) return ['phone', 'מספר הטלפון לא תקין. לדוגמה: 050-1234567.'];
+  if (!/^\S+@\S+\.\S+$/.test(to.email)) return ['email', 'כתובת המייל לא תקינה.'];
+  if (!to.street) return ['street', 'חסרים רחוב ומספר בית.'];
+  if (!to.city) return ['city', 'חסרה עיר.'];
+  if (to.zip && !/^\d{7}$/.test(to.zip)) return ['zip', 'מיקוד בישראל הוא 7 ספרות. אפשר גם להשאיר ריק.'];
+};
+const newId = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `D${p(d.getMonth() + 1)}${p(d.getDate())}-${Array.from(crypto.getRandomValues(new Uint8Array(4)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('')}`; };
+const sumRow = () => `<div class="tot"><span>לתשלום</span><span>${nis(total())}</span></div>`;
+const render = () => {
+  $('[data-title]').textContent = { cart: 'הסל', form: 'פרטים למשלוח', pay: 'תשלום', done: 'ההזמנה התקבלה' }[step];
+  if (step === 'done') {
+    body.innerHTML = `<p>תודה, ${esc(order.to.name)}.</p><p style="margin-top:10px">מספר ההזמנה: <b>${order.id}</b></p><p style="margin-top:10px">${order.paid ? 'התשלום עבר.' : 'התשלום נמצא בבדיקה ב-PayPal.'} ${order.sent === false ? `פרטי המשלוח עוד לא הגיעו אלינו. האתר ינסה שוב כשתחזרו אליו. ליתר ביטחון כתבו ל-${esc(S.email)} עם מספר ההזמנה.` : 'נכתוב לכם למייל כשהחבילה תצא.'}</p>`;
+    foot.innerHTML = '<button class="btn full" type="button">סגירה</button>'; foot.firstChild.onclick = () => dlg.close(); return;
+  }
+  if (!cart.length) {
+    body.innerHTML = `<p>הסל ריק.</p>${S.open ? '' : '<p class="note">החנות עוד לא נפתחה להזמנות.</p>'}`;
+    foot.innerHTML = '<button class="btn ghost full" type="button">חזרה לחנות</button>'; foot.firstChild.onclick = () => dlg.close(); return;
+  }
+  if (step === 'cart') {
+    body.innerHTML = cart.map((l, i) => `<div class="ln"><b>${esc(nameOf(l))}</b><b>${nis(priceOf(l) * l.q)}</b><div class="qty"><button type="button" data-q="-1" data-i="${i}" aria-label="פחות">−</button><b>${l.q}</b><button type="button" data-q="1" data-i="${i}" aria-label="עוד" ${l.q > 9 ? 'disabled' : ''}>+</button></div><button type="button" class="rm" data-i="${i}">הסרה</button><small class="note">משלוח: ${S.products[l.id].ship.min} עד ${S.products[l.id].ship.max} ימי עסקים</small></div>`).join('');
+    foot.innerHTML = sumRow() + '<button class="btn full" type="button">המשך לפרטי משלוח</button>';
+    $('.btn', foot).onclick = () => { show('form'); ev('begin_checkout', ecom()); };
+  } else if (step === 'form') {
+    const to = read('address', {});
+    body.innerHTML = `<form class="form" id="addr" novalidate>${FIELDS.map(([k, t, ac, ty]) => `<label>${t}<input name="${k}" type="${ty}" autocomplete="${ac}" value="${esc(to[k] || '')}"${k === 'zip' ? ' inputmode="numeric" maxlength="7"' : ''}></label>`).join('')}<label>הערות לשליח (לא חובה)<textarea name="note" rows="2">${esc(to.note || '')}</textarea></label><p class="err" role="alert"></p></form>`;
+    foot.innerHTML = sumRow() + '<button class="btn full" form="addr">המשך לתשלום</button><button class="btn ghost full" type="button">חזרה לסל</button>';
+    $('.ghost', foot).onclick = () => show('cart');
+    $('#addr').onsubmit = e => {
+      e.preventDefault();
+      const f = e.target, to = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()])), bad = check(to);
+      $$('[aria-invalid]', f).forEach(x => x.removeAttribute('aria-invalid')); $('.err', f).textContent = bad ? bad[1] : '';
+      if (bad) { f.elements[bad[0]].setAttribute('aria-invalid', 'true'); f.elements[bad[0]].focus(); ev('checkout_error', { field: bad[0] }); return; }
+      write('address', to);
+      const sig = JSON.stringify([cart, to]);
+      if (order?.sig !== sig) order = { id: newId(), sig, to, total: total(), lines: cart.map(l => `${nameOf(l)}\u200f, כמות ${l.q}, ${nis(priceOf(l) * l.q)}`) };
+      ev('add_shipping_info', ecom()); show('pay');
+    };
+  } else {
+    body.innerHTML = `<p>הזמנה <b>${order.id}</b></p><p class="note">${order.lines.map(esc).join('<br>')}<br>${esc(order.to.name)}, ${esc(order.to.street)}, ${esc(order.to.city)}</p><div id="pp" style="margin-top:22px"><p class="note">טוען את PayPal</p></div><p class="err" id="ppMsg" role="alert" style="margin-top:10px"></p><p class="note" style="margin-top:14px">בתשלום אתם מאשרים את <a href="${$('footer a[href*="#terms"]').getAttribute('href')}" target="_blank">התקנון</a>.</p>`;
+    foot.innerHTML = sumRow() + '<button class="btn ghost full" type="button">חזרה לפרטים</button>'; $('.ghost', foot).onclick = () => show('form');
+    if (S.paypalClientId) payButtons();
+    else {
+      const o = order;
+      $('#pp').innerHTML = `<a class="btn full" target="_blank" rel="noopener" href="https://paypal.me/${encodeURIComponent(S.paypalMe)}/${o.total}ILS">תשלום ${nis(o.total)} ב-PayPal</a><p class="note" id="sendState" style="margin-top:12px">שולחים את פרטי ההזמנה</p>`;
+      $('#pp a').onclick = () => ev('add_payment_info', { payment_type: 'paypal_me', ...ecom() });
+      queue(o.id, 'pending', details(o, 'ממתין לתשלום')).then(ok => { const s = $('#sendState'); if (s && order === o) s.textContent = ok ? `פרטי ההזמנה התקבלו. כתבו את המספר ${o.id} בהערה לתשלום.` : `פרטי ההזמנה עוד לא נשלחו, וננסה שוב. אם שילמתם, כתבו ל-${S.email} עם המספר ${o.id}.`; });
+    }
+  }
+};
+body.addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const l = cart[+b.dataset.i], sel = b.dataset.q ? `[data-q="${b.dataset.q}"][data-i="${b.dataset.i}"]` : null;
+  if (sel) l.q += +b.dataset.q; else l.q = 0;
+  if (l.q < 1) { ev('remove_from_cart', { items: [{ item_id: l.id }] }); cart.splice(+b.dataset.i, 1); }
+  save(); render(); ((sel && $(sel, body)) || $('[data-close]')).focus();
+});
+
+/* ---- טופס ביטול ---- */
+$('[data-cancel]')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, d = Object.fromEntries(new FormData(f)), err = $('.err', f), btn = $('button', f);
+  if (!d.order.trim() || !d.name.trim() || !d.contact.trim()) { err.textContent = 'צריך מספר הזמנה, שם, ומייל או טלפון.'; return; }
+  btn.disabled = true; err.textContent = '';
+  try { await post({ _subject: `בקשת ביטול ${d.order}`, 'מספר הזמנה': d.order, 'שם': d.name, 'קשר': d.contact, 'סיבה': d.reason || '-' }); f.innerHTML = '<p><b>בקשת הביטול נשלחה.</b> נחזור אליכם עם אישור.</p>'; ev('cancel_request'); }
+  catch { btn.disabled = false; err.textContent = `השליחה נכשלה. נסו שוב או כתבו ל-${S.email}.`; }
+});
+})();
