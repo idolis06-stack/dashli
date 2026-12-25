@@ -48,6 +48,9 @@ if (shots) for (const [p, n] of [[phone, 'phone'], [desk, 'desk']]) {
   await p.goto(live.url + 'p/max/'); await p.screenshot({ path: `${shots}/${n}-product.png` });
 }
 
+{ // מוצר שאזל: מוצג, ואי אפשר להזמין גם כשהחנות פתוחה
+  const p = await open(390, 664); await p.goto(me.url + 'p/turn/'); assert.equal(await p.locator('[data-add]').count(), 0); assert.match(await p.locator('.buy .btn').innerText(), /אזל/);
+}
 const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה', phone: '050-1234567', email: 'a@b.co', street: 'הרצל 1', city: 'חיפה', ...over }; for (const k in v) await p.locator(`#addr [name=${k}]`).fill(v[k]); };
 
 // PayPal.me: השליחה הראשונה נכשלת, ההזמנה נשמרת ונשלחת שוב

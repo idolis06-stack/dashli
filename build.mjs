@@ -9,7 +9,8 @@ const store = JSON.parse(readFileSync(arg('store', 'data/store.json')));
 const { categories, products: all } = JSON.parse(readFileSync(arg('catalog', 'data/catalog.json')));
 // מוצר עם hidden: true לא מופיע בשום מקום, כולל כאפשרות בתוספות שמתאימות לו
 const hidden = new Set(all.filter(p => p.hidden).map(p => p.id));
-const products = all.filter(p => !p.hidden).map(p => ({ ...p, goesWith: p.goesWith.filter(g => !hidden.has(g)), ...(p.variants ? { variants: p.variants.filter(v => !hidden.has(v.id)) } : {}) }));
+const products = all.filter(p => !p.hidden).map(p => ({ ...p, goesWith: p.goesWith.filter(g => !hidden.has(g)), ...(p.variants ? { variants: p.variants.filter(v => !hidden.has(v.id) && !v.hidden) } : {}) }))
+  .map(p => p.variants?.length === 1 ? { ...p, price: p.variants[0].price, variants: undefined } : p); // נשארה גרסה אחת: אין מה לבחור
 const out = arg('out', 'docs'), media = arg('media', 'media');
 const SCENE = JSON.parse(readFileSync('data/scene.json'));
 
@@ -50,7 +51,7 @@ if (errors.length) { console.error('הבנייה נעצרה:\n- ' + errors.join(
 /* ---- עזרים ---- */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nis = n => '₪' + n.toLocaleString('en-US');
-const buyable = p => store.ordersOpen && p.orders && p.verified;
+const buyable = p => store.ordersOpen && p.orders && p.verified && !p.soldOut;
 const minPrice = p => Math.min(...(p.variants || [null]).map(v => priceOf(p, v)));
 const manyPrices = p => new Set((p.variants || []).map(v => priceOf(p, v))).size > 1;
 const priceText = p => priced(p) ? (manyPrices(p) ? 'מ-' : '') + nis(minPrice(p)) : '';
