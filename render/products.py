@@ -151,8 +151,10 @@ def arm(foot, joint):
     """כרית הצמדה עגולה על המשטח וזרוע עד גב המסך"""
     x, y = foot; cyl(.36, .06, rubber(), parent=None, pos=(x, y, .03)); cyl(.31, .12, plastic(), r2=.2, pos=(x, y, .11), bevel=.02)
     cyl(.13, .2, satin(), pos=(x, y, .22)); tube([(x, y, .26), (x, y-.02, .42), tuple(joint)], .075, plastic()); ball(.13, satin(), (x, y, .32)); ball(.12, satin(), joint)
-def P_one():
-    display(1.84, 1.12, .15, 1.62, .911, .09, 'one-home.png', (0, 0, .88), (-8, 0, 14)); arm((-.32, .62), (-.05, .2, .82)); studio((-1.5, -8.6, 2.0), (-.02, .1, .72), 146)
+def P_one(ui='one-home.png', rz=14, foot=(-.32, .62), cam=(-1.5, -8.6, 2.0), at=(-.02, .1, .72), lens=146):
+    display(1.84, 1.12, .15, 1.62, .911, .09, ui, (0, 0, .88), (-8, 0, rz)); arm(foot, (-.05 if rz > 0 else .05, .2, .82)); studio(cam, at, lens)
+def P_one2(): P_one('one-nav.png', -24, (.36, .62), (1.7, -8.5, 1.9), (.02, .1, .72), 146)
+def P_onecam(): P_one(cam=(-1.5, -8.9, 2.3), at=(.14, -.1, .62), lens=118); reverse_cam((.78, -.95, .0), -10, .9)
 def P_turn(land=False):
     if land: display(2.0, 1.29, .13, 1.76, 1.1, .1, 'one-nav.png', (0, 0, 1.0), (-8, 0, -16))
     else: display(1.29, 2.0, .13, 1.1, 1.76, .1, 'turn-nav.png', (0, 0, 1.16), (-8, 0, -16))
@@ -214,7 +216,7 @@ def P_starter():
         tube([tuple(base.matrix_basis @ Vector((-.42, 0, 0))), (x*1.9-.35, -.62, .05), (x*2.2, -.1, .1), (x*1.5+.02, .02, .42), (x*1.2, 0, .5)], .045, m)
     studio((-1.1, -8.4, 3.0), (-.04, -.3, .4), 97)
 
-JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'one-1': P_one, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-1': P_moto, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'inflator-1': P_inflator, 'starter-1': P_starter}
+JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'one-1': P_one, 'one-2': P_one2, 'one-cam': P_onecam, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-1': P_moto, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'inflator-1': P_inflator, 'starter-1': P_starter}
 for n, f in JOBS.items():
     if ONLY and n not in ONLY: continue
     t = time.time(); s = reset(); f(); s.render.filepath = os.path.join(OUT, n + '.png'); bpy.ops.render.render(write_still=True); print('DONE', n, round(time.time()-t, 1), flush=True)

@@ -78,13 +78,13 @@ const page = ({ path, title, desc, body, ld }) => {
 <link rel="stylesheet" href="${base}style.css?v=${hash}"><script src="${base}data.js?v=${hash}" defer></script><script src="${base}app.js?v=${hash}" defer></script>
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">דילוג לתוכן</a>
-<p class="bar">${store.ordersOpen ? 'תשלום ב-PayPal <i></i> 14 יום לביטול' : 'החנות נפתחת להזמנות בקרוב'}</p>
+<aside class="bar" aria-label="הודעה">${store.ordersOpen ? 'תשלום ב-PayPal <i></i> 14 יום לביטול' : 'החנות נפתחת להזמנות בקרוב'}</aside>
 <div class="sheet"><header class="top"><details class="menu"><summary aria-label="תפריט">${icon('menu')}</summary><nav aria-label="תפריט נייד">${NAV(base)}</nav></details><nav class="wide" aria-label="ראשי">${NAV(base)}</nav><a class="logo" href="${base || './'}">${logo}</a><button class="cartBtn" type="button" data-cart aria-label="סל הקניות">${icon('cart')}<span data-count>0</span></button></header>
 <main id="main">${body(base)}</main></div>
 <footer><div class="wrap"><div class="cols"><div><a class="logo" href="${base || './'}">${logo}</a><p>מסכים וגאדג'טים לרכב.</p><p>יצירת קשר: ${mail}</p></div>
 <nav aria-label="מוצרים"><h2>מוצרים</h2>${categories.map(c => `<a href="${base}#products" data-goto="${c.id}">${esc(c.name)}</a>`).join('')}</nav>
 <nav aria-label="מידע"><h2>מידע</h2><a href="${base}info/#shipping">משלוחים</a><a href="${base}info/#cancel">ביטולים והחזרות</a><a href="${base}cancel/">ביטול עסקה</a><a href="${base}info/#terms">תקנון</a><a href="${base}info/#privacy">פרטיות</a><a href="${base}info/#a11y">נגישות</a></nav></div>
-<p class="fine">${store.businessName ? `האתר מופעל על ידי ${esc(store.businessName)}${store.businessId ? `, מספר עוסק ${esc(store.businessId)}` : ''}. ` : ''}תמונות המוצר והסצנות באתר הן הדמיות מחשב, והתוכן על המסכים להמחשה. CarPlay הוא סימן מסחר של Apple Inc.&rlm; ו-Android Auto הוא סימן מסחר של Google LLC.&rlm; ${store.name} היא חנות עצמאית ואינה קשורה לחברות האלה.</p></div></footer>
+<p class="fine">${store.businessName ? `האתר מופעל על ידי ${esc(store.businessName)}${store.businessId ? `, מספר עוסק ${esc(store.businessId)}` : ''}. ` : ''}תמונות המוצר והסצנות באתר הן הדמיות מחשב, והתוכן על המסכים להמחשה. CarPlay הוא סימן מסחר של <bdi>Apple Inc.</bdi> ו-Android Auto הוא סימן מסחר של <bdi>Google LLC</bdi>. ${store.name} היא חנות עצמאית ואינה קשורה לחברות האלה.</p></div></footer>
 <dialog class="cart" aria-label="סל הקניות"><div class="hd"><h2 data-title>הסל</h2><button class="x" type="button" data-close aria-label="סגירה">${icon('x')}</button></div><div class="bd"></div><div class="ft"></div></dialog>
 </body></html>`;
   mkdirSync(join(out, path), { recursive: true });
@@ -112,7 +112,7 @@ ${store.warrantyMonths ? `<h2 id="warranty">אחריות</h2><p>${store.warranty
 });
 page({
   path: 'cancel/', title: 'ביטול עסקה | Dashli', desc: 'טופס לביטול עסקה.',
-  body: () => `<div class="wrap prose"><h1>ביטול עסקה</h1><p>מלאו את הפרטים ונחזור אליכם במייל עם אישור.</p>${store.email ? `<form class="form" data-cancel style="margin-top:24px;max-width:460px" novalidate><label>מספר הזמנה<input name="order" required></label><label>שם מלא<input name="name" autocomplete="name" required></label><label>מייל או טלפון<input name="contact" required></label><label>סיבה (לא חובה)<textarea name="reason" rows="3"></textarea></label><p class="err" role="alert"></p><button class="btn">שליחת בקשת ביטול</button></form>` : '<p>הטופס ייפתח יחד עם פתיחת המכירה. עדיין אי אפשר להזמין באתר.</p>'}</div>`
+  body: () => `<div class="wrap prose"><h1>ביטול עסקה</h1>${store.email ? `<p>מלאו את הפרטים ונחזור אליכם במייל עם אישור.</p><form class="form" data-cancel style="margin-top:24px;max-width:460px" novalidate><label>מספר הזמנה<input name="order" required></label><label>שם מלא<input name="name" autocomplete="name" required></label><label>מייל או טלפון<input name="contact" required></label><label>סיבה (לא חובה)<textarea name="reason" rows="3"></textarea></label><p class="err" role="alert"></p><button class="btn">שליחת בקשת ביטול</button></form>` : '<p>הטופס ייפתח יחד עם פתיחת המכירה. עדיין אי אפשר להזמין באתר.</p>'}</div>`
 });
 
 rmSync(join(out, 'fonts'), { recursive: true, force: true });

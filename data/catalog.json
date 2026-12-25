@@ -71,7 +71,8 @@
       ],
       "box": [],
       "audio": [],
-      "images": ["one-1"],
+      "images": ["one-1", "one-2", "one-cam"],
+      "variantImages": { "cam": "one-cam" },
       "chips": [
         ["phone", "CarPlay ו-Android Auto"],
         ["screen", "מסך קומפקטי, 7 אינץ'"],
