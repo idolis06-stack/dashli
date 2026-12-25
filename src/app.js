@@ -64,6 +64,7 @@ if (scene) {
     const track = () => {
       const r = scene.getBoundingClientRect(), stick = $('.stick', scene), top = parseFloat(getComputedStyle(stick).top) || 0, p = Math.min(1, Math.max(0, (top - r.top) / (scene.offsetHeight - stick.offsetHeight)));
       goal = p * (set.count - 1); const st = p < .16 ? '1' : p < .345 ? '2' : '3'; // המסך עובר לרוורס ב-35% מהסצנה
+      scene.toggleAttribute('data-late', p > .5);
       if (scene.dataset.step !== st) { scene.dataset.step = st; if (st !== '1') ev('scene_step', { step: +st }); }
       kick();
     };
