@@ -44,6 +44,8 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   const p = await open(390, 664), sent = []; let fail = 1;
   await p.route('https://formsubmit.co/**', r => { if (fail-- > 0) return r.fulfill({ status: 500, body: '{}' }); sent.push(r.request().postDataJSON()); return r.fulfill({ json: { success: 'true' }, headers: { 'access-control-allow-origin': '*' } }); });
   await p.goto(me.url + 'p/camera/?utm_source=tiktok');
+  // סרגל הקנייה התחתון מכסה את תחתית המסך, אז גוללים את הבחירה למרכז כמו שקונה היה עושה
+  await p.locator('[value=max]').evaluate(x => x.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await p.locator('[value=max]').check({ force: true }); assert.equal(await p.locator('.price').innerText(), '₪300');
   await p.locator('.buy [data-add]').click(); await p.getByLabel('עוד').click();
   assert.match(await p.locator('.ft .tot').innerText(), /₪600/);
