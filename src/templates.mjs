@@ -40,7 +40,7 @@ ${[['גודל', p => spec(p, 'גודל מסך')], ['כיוון', p => p.id === '
 ${setup(b)}${faq(c, b)}${trust(c)}`;
 };
 
-const BOX = [[/כבל/, 'cable'], [/תושבת/, 'stand'], [/מדריך/, 'book'], [/מדבקה/, 'sticker'], [/מצלמ/, 'camera'], [/מסך/, 'screen']];
+const BOX = [[/מתאם/, 'plug'], [/מגן/, 'shield'], [/כבל/, 'cable'], [/תושבת/, 'stand'], [/מדריך/, 'book'], [/מדבקה/, 'sticker'], [/מצלמ/, 'camera'], [/מסך/, 'screen']];
 export const product = (c, p, b) => {
   const first = p.variants?.[0], isMax = p.id === 'max', carScreen = p.category === 'car';
   const button = extra => c.buyable(p) ? `<button class="btn${extra}" type="button" data-add>הוספה לסל</button>` : `<button class="btn${extra}" type="button" disabled>${p.soldOut ? 'אזל במלאי' : 'נפתח להזמנות בקרוב'}</button>`;

@@ -164,25 +164,34 @@ def P_turn(land=False):
     if land: display(2.0, 1.29, .13, 1.76, 1.1, .1, 'one-nav.png', (0, 0, 1.0), (-8, 0, -16))
     else: display(1.29, 2.0, .13, 1.1, 1.76, .1, 'turn-nav.png', (0, 0, 1.16), (-8, 0, -16))
     arm((.42, .66), (.06, .2, 1.1)); studio((1.3, -8.8, 2.1), (.03, .1, 1.04 if not land else .84), 128 if not land else 140)
-def P_moto():
-    e = empty((0, 0, 1.3), (-14, 0, 10))
-    slab(2.0, 1.2, .26, .12, plastic(), parent=e, bevel=.05, seg=5); slab(1.8, 1.06, .03, .07, glass(), parent=e, pos=(0, -.13, 0), bevel=.01)
-    quad(1.62, .95, uimat('moto-nav.png', 1.05), -.147, e)
+def handlebar(z):
+    tube([(-3.2, .75, z-.06), (-1.3, .36, z+.03), (-.5, .34, z), (.5, .34, z), (1.3, .36, z+.03), (3.2, .75, z-.06)], .11, mat('bar', (.03, .03, .033), .25, .9))
+    cyl(.17, .24, satin(), pos=(0, .34, z), rot=(0, 90, 0)); tube([(0, .34, z+.08), (0, .28, z+.3), (0, .12, z+.55)], .085, satin()); ball(.12, satin(), (0, .3, z+.24))
+def P_moto5():
+    # גוף מלבני שטוח עם פינות מוגבהות ומסגרת מגן שמש
+    e = empty((0, 0, 1.1), (-14, 0, 12)); w, h = .695, .40
+    prism([(-w+.09, -h), (w-.09, -h), (w, -h+.09), (w, h-.09), (w-.09, h), (-w+.09, h), (-w, h-.09), (-w, -h+.09)], .26, plastic(), parent=e, bevel=.03)
     for sx in (-1, 1):
-        for sz in (-1, 1): prism([(0, 0), (.2, 0), (.24, .05), (.24, .3), (.17, .36), (0, .36)][::1], .32, rubber(), parent=e, pos=(sx*.86 if sx > 0 else -.86, -.01, .28*sz-(0 if sz > 0 else .36)+(.0 if sz > 0 else .02)), bevel=.035).scale = (sx, 1, 1)
-    prism([(-.86, .6), (.86, .6), (.76, .7), (-.76, .7)], .5, rubber(), parent=e, pos=(0, -.14, 0), bevel=.025)
-    # כידון
-    tube([(-2.6, .7, .42), (-1.3, .32, .52), (-.5, .3, .46), (.5, .3, .46), (1.3, .32, .52), (2.6, .7, .42)], .11, mat('bar', (.03, .03, .033), .25, .9))
-    for x in (-.0,): cyl(.17, .22, satin(), pos=(x, .3, .46), rot=(0, 90, 0)); tube([(x, .3, .56), (x, .24, .9), (x, .1, 1.25)], .085, satin()); ball(.13, satin(), (x, .26, .78))
-    studio((-1.5, -8.8, 2.6), (0, .1, 1.1), 116, floor=False)
+        for sz in (-1, 1): prism([(sx*.42, sz*.33), (sx*.60, sz*.33), (sx*.625, sz*.305), (sx*.625, sz*.2), (sx*.715, sz*.2), (sx*.715, sz*.315), (sx*.615, sz*.42), (sx*.42, sz*.42)], .3, plastic(), parent=e, pos=(0, -.005, 0), bevel=.014)
+    slab(1.22, .69, .02, .04, glass(), parent=e, pos=(0, -.132, 0), bevel=.006); quad(1.06, .621, uimat('moto-nav.png', 1.05), -.1435, e)
+    handlebar(.58); studio((-1.2, -8.8, 2.3), (0, .1, .93), 158, floor=False)
+def P_moto7():
+    # מגן שמש בולט שעוטף את החלק העליון ואת הצדדים
+    e = empty((0, 0, 1.25), (-12, 0, 12))
+    slab(1.85, 1.2, .24, .1, plastic(), parent=e, bevel=.04, seg=5); slab(1.73, 1.08, .02, .06, glass(), parent=e, pos=(0, -.122, 0), bevel=.006)
+    quad(1.5, .879, uimat('moto-nav.png', 1.05), -.1335, e)
+    visor = [(-.98, .02), (-.98, .57), (-.9, .65), (-.5, .65), (-.44, .69), (.44, .69), (.5, .65), (.9, .65), (.98, .57), (.98, .02), (.935, -.03), (.92, .54), (.87, .6), (-.87, .6), (-.92, .54), (-.935, -.03)]
+    prism(visor, .46, rubber(), parent=e, pos=(0, -.1, 0), bevel=.012)
+    handlebar(.5); studio((-1.4, -8.9, 2.1), (0, .1, 1.08), 122, floor=False)
 def P_adapter():
-    e = empty((0, 0, .0), (0, 0, 24)); slab(.62, .62, .16, .15, satin(), parent=e, axis='z', pos=(0, 0, .09), bevel=.045, seg=6)
-    slab(.52, .52, .012, .11, glass(), parent=e, axis='z', pos=(0, 0, .172), bevel=.005)
-    cyl(.012, .006, mat('ledb', (0, .1, 1), .3, emit=(.1, .4, 1, 6)), parent=e, pos=(.16, -.17, .18), bevel=0, n=20)
-    tube([(.3, .02, .08), (.5, .05, .06), (.75, -.1, .035), (.72, -.42, .035), (.45, -.55, .05)], .03, rubber(), e)
-    p = empty((.45, -.55, .06), (0, 0, 10)); p.parent = e
-    slab(.24, .14, .09, .03, satin(), parent=p, axis='z', pos=(-.1, 0, 0), bevel=.02); box(.16, .115, .045, chrome(), bevel=.004, parent=p, pos=(-.29, 0, 0))
-    studio((-.9, -4.6, 2.9), (.12, -.12, .06), 138)
+    # מתאם קטן שנכנס ישר לשקע, ולידו מתאם ל-Type-C
+    e = empty((-.42, .1, .13), (0, 0, 28)); slab(.62, .62, .24, .09, satin(), parent=e, axis='z', bevel=.035, seg=6)
+    slab(.44, .44, .012, .08, pad_rubber(), parent=e, axis='z', pos=(0, 0, .122), bevel=.004)
+    box(.42, .27, .105, chrome(), bevel=.006, parent=e, pos=(-.5, 0, 0))
+    for y in (-.065, .065): box(.07, .06, .004, mat('hole', (.004, .004, .004), .9), bevel=0, parent=e, pos=(-.55, y, .0535))
+    c = empty((.56, -.34, .13), (0, 0, -24)); slab(.62, .38, .24, .05, satin(), parent=c, axis='z', bevel=.03, seg=5)
+    slab(.2, .2, .075, .03, chrome(), parent=c, axis='z', pos=(.39, 0, 0), bevel=.01); box(.02, .28, .115, mat('hole', (.004, .004, .004), .9), bevel=0, parent=c, pos=(-.305, 0, 0))
+    studio((-1.0, -5.2, 3.3), (0, -.02, .06), 80)
 def P_headrest():
     leather = mat('leather', (.30, .31, .33), .55, bump=.5, scale=60)
     h = slab(2.5, 1.7, .95, .5, leather, pos=(0, .95, 1.75), bevel=.3, seg=10)
@@ -221,7 +230,7 @@ def P_starter():
         tube([tuple(base.matrix_basis @ Vector((-.42, 0, 0))), (x*1.9-.35, -.62, .05), (x*2.2, -.1, .1), (x*1.5+.02, .02, .42), (x*1.2, 0, .5)], .045, m)
     studio((-1.1, -8.4, 3.0), (-.04, -.3, .4), 97)
 
-JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'max-phone': P_maxphone, 'one-1': P_one, 'one-2': P_one2, 'one-cam': P_onecam, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-1': P_moto, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'inflator-1': P_inflator, 'starter-1': P_starter}
+JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'max-phone': P_maxphone, 'one-1': P_one, 'one-2': P_one2, 'one-cam': P_onecam, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-5': P_moto5, 'moto-7': P_moto7, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'inflator-1': P_inflator, 'starter-1': P_starter}
 for n, f in JOBS.items():
     if ONLY and n not in ONLY: continue
     t = time.time(); s = reset(); f(); s.render.filepath = os.path.join(OUT, n + '.png'); bpy.ops.render.render(write_still=True); print('DONE', n, round(time.time()-t, 1), flush=True)
