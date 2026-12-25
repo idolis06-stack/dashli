@@ -31,12 +31,12 @@ for (const f of walk(docs).filter(f => f.endsWith('.html'))) {
   }
 }
 await phone.goto(live.url); await desk.goto(live.url);
-const cta = await phone.locator('.cap.one .btn').boundingBox(); assert.ok(cta.y + cta.height <= 664, 'הכפתור מתחת לקפל');
+const cta = await phone.locator('.scene .btn').boundingBox(); assert.ok(cta.y + cta.height <= 664, 'הכפתור מתחת לקפל');
 for (const p of [phone, desk]) {
   // הפתיח: שלוש כותרות לפי הגלילה, והפריים האחרון מצויר בסוף
   const at = async f => { await p.evaluate(f => { const s = document.querySelector('.scene'); scrollTo({ top: s.offsetTop + f * (s.offsetHeight - innerHeight), behavior: 'instant' }); }, f); await p.waitForTimeout(700); return p.evaluate(() => [document.querySelector('.scene').dataset.step, getComputedStyle(document.querySelector('.stick canvas')).opacity]); };
   await p.locator('.stick canvas.on').waitFor({ state: 'attached' });
-  assert.deepEqual(await at(.4), ['2', '1']); assert.deepEqual(await at(.98), ['3', '1']);
+  assert.deepEqual(await at(.25), ['2', '1']); assert.deepEqual(await at(.98), ['3', '1']);
   await p.locator('[data-filter=moto]').click(); assert.equal(await p.locator('#products .card:visible').count(), 1, 'סינון המוצרים'); await p.locator('[data-filter=""]').click();
 }
 { // העדפת פחות תנועה: תמונה אחת, בלי גלילה ארוכה

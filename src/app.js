@@ -55,7 +55,7 @@ if (scene) {
       canvas.width = r > f ? set.width : Math.round(set.height * r); canvas.height = r > f ? Math.round(set.width / r) : set.height; drawn = -1;
     };
     const paint = () => {
-      now += (goal - now) * .22; if (Math.abs(goal - now) < .02) now = goal;
+      now += (goal - now) * .3; if (Math.abs(goal - now) < .02) now = goal;
       const i = nearest(Math.round(now));
       if (i >= 0 && i !== drawn) { g.drawImage(frames[i], (canvas.width - set.width) / 2, (canvas.height - set.height) / 2); drawn = i; canvas.classList.add('on'); }
       raf = now === goal ? 0 : requestAnimationFrame(paint);
@@ -63,7 +63,7 @@ if (scene) {
     const kick = () => { raf ||= requestAnimationFrame(paint); };
     const track = () => {
       const r = scene.getBoundingClientRect(), stick = $('.stick', scene), top = parseFloat(getComputedStyle(stick).top) || 0, p = Math.min(1, Math.max(0, (top - r.top) / (scene.offsetHeight - stick.offsetHeight)));
-      goal = p * (set.count - 1); const st = p < .2 ? '1' : p < .56 ? '2' : '3';
+      goal = p * (set.count - 1); const st = p < .16 ? '1' : p < .345 ? '2' : '3'; // המסך עובר לרוורס ב-35% מהסצנה
       if (scene.dataset.step !== st) { scene.dataset.step = st; if (st !== '1') ev('scene_step', { step: +st }); }
       kick();
     };
