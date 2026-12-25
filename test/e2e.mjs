@@ -31,10 +31,10 @@ for (const f of walk('docs').filter(f => f.endsWith('.html'))) {
 }
 await phone.goto(live.url); await desk.goto(live.url);
 const cta = await phone.locator('.hero .btn').boundingBox(); assert.ok(cta.y + cta.height <= 664, 'הכפתור מתחת לקפל');
-for (const p of [phone, desk]) { await p.getByLabel('אין').first().check({ force: true }); await p.locator('[name=aux][value=n]').check({ force: true }); assert.match(await p.locator('[data-result]').innerText(), /FM/); }
+for (const p of [phone, desk]) { await p.locator('[name=aux][value=n]').check({ force: true }); await p.locator('[name=fm][value=y]').check({ force: true }); assert.match(await p.locator('[data-result]').innerText(), /השתמשו ב-FM/); }
 if (shots) for (const [p, n] of [[phone, 'phone'], [desk, 'desk']]) {
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/${n}-top.png` }); await p.screenshot({ path: `${shots}/${n}-full.png`, fullPage: true });
-  await p.goto(live.url + 'p/one/'); await p.screenshot({ path: `${shots}/${n}-product.png` });
+  await p.goto(live.url + 'p/max/'); await p.screenshot({ path: `${shots}/${n}-product.png` });
 }
 
 const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה', phone: '050-1234567', email: 'a@b.co', street: 'הרצל 1', city: 'חיפה', ...over }; for (const k in v) await p.locator(`#addr [name=${k}]`).fill(v[k]); };
@@ -43,17 +43,17 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
 {
   const p = await open(390, 664), sent = []; let fail = 1;
   await p.route('https://formsubmit.co/**', r => { if (fail-- > 0) return r.fulfill({ status: 500, body: '{}' }); sent.push(r.request().postDataJSON()); return r.fulfill({ json: { success: 'true' }, headers: { 'access-control-allow-origin': '*' } }); });
-  await p.goto(me.url + 'p/camera/?utm_source=tiktok');
+  await p.goto(me.url + 'p/max/?utm_source=tiktok');
   // סרגל הקנייה התחתון מכסה את תחתית המסך, אז גוללים את הבחירה למרכז כמו שקונה היה עושה
-  await p.locator('[value=max]').evaluate(x => x.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await p.locator('[value=max]').check({ force: true }); assert.equal(await p.locator('.price').innerText(), '₪300');
+  await p.locator('[value=cam]').evaluate(x => x.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await p.locator('[value=cam]').check({ force: true }); assert.equal(await p.locator('.price').innerText(), '₪250');
   await p.locator('.buy [data-add]').click(); await p.getByLabel('עוד').click();
-  assert.match(await p.locator('.ft .tot').innerText(), /₪600/);
+  assert.match(await p.locator('.ft .tot').innerText(), /₪500/);
   if (shots) await p.screenshot({ path: `${shots}/cart.png` });
   await p.locator('.ft .btn').first().click(); await fill(p, { phone: '12' }); await p.locator('.ft .btn').first().click();
   assert.match(await p.locator('#addr .err').innerText(), /טלפון/);
   await fill(p); await p.locator('.ft .btn').first().click();
-  assert.match(await p.locator('#pp a').getAttribute('href'), /demo\/600ILS$/);
+  assert.match(await p.locator('#pp a').getAttribute('href'), /demo\/500ILS$/);
   await p.waitForFunction(() => /התקבלו/.test(document.querySelector('#sendState').textContent));
   assert.equal(sent.length, 1); assert.match(sent[0]['מקור הגעה'], /tiktok/); assert.match(sent[0]['מוצרים'], /Dashli Max/);
   if (shots) await p.screenshot({ path: `${shots}/pay.png` });

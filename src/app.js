@@ -32,14 +32,14 @@ $$('[data-tab]').forEach(b => b.addEventListener('click', () => {
 }));
 $$('[data-ev]').forEach(b => b.addEventListener('click', () => ev(b.dataset.ev)));
 $('.fit')?.addEventListener('change', e => {
-  const f = new FormData(e.currentTarget), bt = f.get('bt'), aux = f.get('aux');
+  const f = new FormData(e.currentTarget), aux = f.get('aux'), fm = f.get('fm');
   const say = (h, p) => { $('[data-result]').innerHTML = `<h3>${h}</h3><p>${p}</p>`; };
-  if (bt === 'y') say('חפשו חיבור Bluetooth', 'המסך יכול להתחבר לרדיו כמו טלפון, אם המפרט שלו כולל שליחת קול ב-Bluetooth. בלי כבלים בין המסך לרדיו.');
-  else if (aux === 'y') say('חפשו יציאת AUX', 'כבל קצר מהמסך לשקע ברדיו. זה גם החיבור הכי פחות רגיש להפרעות.');
-  else if (!bt || !aux) return;
-  else if (bt === 'n' && aux === 'n') say('חפשו שידור FM', 'המסך משדר בתדר פנוי והרדיו קולט אותו כמו תחנה. עובד עם רדיו ישן, אבל באזורים צפופים ייתכנו הפרעות.');
-  else say('בדקו לפני שמזמינים', 'חפשו שקע עגול עם הכיתוב AUX ליד הרדיו או בתא שבין המושבים, ובתפריט הרדיו חפשו BT Audio. אם אין אף אחד מהם, חפשו מסך עם שידור FM.');
-  ev('fit_check', { bt, aux });
+  if (aux === 'y') say('חברו כבל AUX', 'כבל קצר מהמסך לשקע ברדיו. זה החיבור הכי פחות רגיש להפרעות. הכבל לא כלול.');
+  else if (!aux || !fm) return;
+  else if (fm === 'y') say('השתמשו ב-FM', 'המסך משדר בתדר פנוי והרדיו קולט אותו כמו תחנה. עובד גם עם רדיו ישן, אבל באזורים צפופים ייתכנו הפרעות.' + (aux === 'u' ? ' שווה גם לחפש שקע עגול עם הכיתוב AUX ליד הרדיו או בתא שבין המושבים.' : ''));
+  else if (aux === 'n' && fm === 'n') say('נשאר הרמקול של המסך', 'בלי AUX ובלי FM הקול לא יגיע לרמקולי הרכב.');
+  else say('בדקו לפני שמזמינים', 'חפשו שקע עגול עם הכיתוב AUX ליד הרדיו או בתא שבין המושבים, ובדקו שהרדיו קולט תחנות FM.');
+  ev('fit_check', { aux, fm });
 });
 
 /* ---- סל ---- */
