@@ -1,0 +1,42 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><style>
+@font-face{font-family:H;src:url(../../src/fonts/heebo-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:H;src:url(../../src/fonts/heebo-hebrew-wght-normal.woff2);font-weight:100 900;unicode-range:U+0590-05FF,U+20AA}
+*{box-sizing:border-box;margin:0}body{font-family:H;color:#fff;background:#000;overflow:hidden}
+#s{position:relative;width:100vw;height:100vh;display:flex;direction:ltr;overflow:hidden}
+.rail{width:var(--rail);flex:none;background:#0b0d12;display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*2.4) 0;gap:calc(var(--u)*2.6);z-index:3}
+.rail b{font-size:calc(var(--u)*4.2);font-weight:600;letter-spacing:-.02em}.rail .ic{width:calc(var(--u)*9);height:calc(var(--u)*9)}.rail .sp{flex:1}
+.port .rail{width:100%;height:calc(var(--u)*14);flex-direction:row;padding:0 calc(var(--u)*4);order:9}.port #s,.port{flex-direction:column}
+.ic{border-radius:24%;display:grid;place-items:center}.ic svg{width:58%;height:58%;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.home{flex:1;background:radial-gradient(120% 140% at 85% 0,#3b7bff 0,transparent 55%),radial-gradient(90% 120% at 10% 100%,#7a3cff 0,transparent 60%),radial-gradient(70% 90% at 55% 60%,#0fb7c9 0,transparent 70%),#0a1140;display:grid;align-content:center;justify-content:center;gap:calc(var(--u)*6) calc(var(--u)*var(--gx));grid-template-columns:repeat(var(--cols),auto);direction:rtl}
+.app{display:grid;justify-items:center;gap:calc(var(--u)*1.6);font-size:calc(var(--u)*4.1);font-weight:500}.app .ic{width:calc(var(--u)*18);height:calc(var(--u)*18);box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.4) #0005}
+.map{flex:1;position:relative;overflow:hidden;background:#17263b}.map svg.m{position:absolute;inset:0;width:100%;height:100%}
+.turn{position:absolute;top:calc(var(--u)*4);left:calc(var(--u)*4);background:#0f7a4d;border-radius:calc(var(--u)*3);padding:calc(var(--u)*3) calc(var(--u)*4);display:flex;gap:calc(var(--u)*3);align-items:center;direction:ltr;box-shadow:0 6px 24px #0007}
+.turn svg{width:calc(var(--u)*13);stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.turn b{display:block;font-size:calc(var(--u)*8);line-height:1;font-weight:700;direction:rtl}.turn span{font-size:calc(var(--u)*4.4);opacity:.9;direction:rtl;display:block;margin-top:calc(var(--u)*1.2)}
+.eta{position:absolute;bottom:calc(var(--u)*4);left:calc(var(--u)*4);background:#0b0f16ee;border-radius:calc(var(--u)*3);padding:calc(var(--u)*2.4) calc(var(--u)*4);display:flex;gap:calc(var(--u)*5);direction:rtl;font-size:calc(var(--u)*3.6);color:#a9b6c8}.eta b{display:block;color:#fff;font-size:calc(var(--u)*5.6);line-height:1.1}
+.mus{width:36%;flex:none;background:linear-gradient(160deg,#2b1f5c,#101226 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2.6);border-left:1px solid #000}
+.cov{width:calc(var(--u)*38);height:calc(var(--u)*38);border-radius:calc(var(--u)*3);background:conic-gradient(from 210deg at 60% 40%,#ff8a3c,#ff3c7d,#7a3cff,#2f6bff,#ff8a3c);box-shadow:0 10px 40px #0008;position:relative;overflow:hidden}.cov:after{content:"";position:absolute;inset:30%;border-radius:50%;background:#fff3;box-shadow:0 0 0 calc(var(--u)*5) #ffffff18}
+.mus b{font-size:calc(var(--u)*6);line-height:1}.mus small{font-size:calc(var(--u)*4);opacity:.7}.bar{width:72%;height:calc(var(--u)*1);background:#fff3;border-radius:9px;direction:ltr}.bar i{display:block;height:100%;background:#fff;border-radius:9px}
+.ctl{display:flex;gap:calc(var(--u)*7);direction:ltr}.ctl svg{width:calc(var(--u)*8);fill:#fff}
+</style><body><div id="s"></div><script>
+const q=new URLSearchParams(location.search),mode=q.get('m')||'home',W=innerWidth,H=innerHeight,port=H>W;if(port)document.body.className='port';
+const G={phone:'M7 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15 15 0 0 1 5 6a2 2 0 0 1 2-2z',music:'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z',nav:'M12 3l7 17-7-4-7 4z',msg:'M4 5h16v11H10l-5 4v-4H4z',radio:'M5 9h14v10H5zM8 9l8-5M8 14h.1M12 13h4M12 16h4',cal:'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',set:'M4 7h10M18 7h2M4 12h3M11 12h9M4 17h8M16 17h4M16 5v4M9 10v4M14 15v4',pod:'M12 4a4 4 0 0 1 4 4v3a4 4 0 0 1-8 0V8a4 4 0 0 1 4-4zM5 11a7 7 0 0 0 14 0M12 18v3',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400z',car:'M4 16v-3l2-6h12l2 6v3zM4 13h16M7 16v2M17 16v2'};
+const ic=(g,c)=>`<div class="ic" style="background:${c}"><svg viewBox="0 0 24 24"><path d="${G[g]}"/></svg></div>`;
+const A=[['phone','טלפון','linear-gradient(#3fe07a,#12a64a)'],['nav','ניווט','linear-gradient(#4aa8ff,#1558f0)'],['music','מוזיקה','linear-gradient(#ff6a88,#f0264f)'],['msg','הודעות','linear-gradient(#38d3c6,#0b8fa0)'],['radio','רדיו','linear-gradient(#ffb03c,#f47a12)'],['pod','פודקאסט','linear-gradient(#b36bff,#7030e0)'],['cal','יומן','linear-gradient(#ff7a5c,#d93c2a)'],['car','הרכב','linear-gradient(#6b7a90,#39465a)'],['set','הגדרות','linear-gradient(#8a93a3,#4e5766)'],['cam','מצלמה','linear-gradient(#5a6cff,#2b35b8)']];
+const cols=port?3:(W/H>2.2?5:4),u=port?W/100:H/100;const st=document.body.style;st.setProperty('--u',u+'px');st.setProperty('--rail',u*15+'px');st.setProperty('--cols',cols);st.setProperty('--gx',port?10:(W/H>2.2?16:12));
+const rail=`<div class="rail"><b>17:42</b>${port?'<div class="sp"></div>':''}${ic(...A[1].filter((_,i)=>i!=1))}${ic(...A[2].filter((_,i)=>i!=1))}${ic(...A[0].filter((_,i)=>i!=1))}<div class="sp"></div></div>`;
+const map=()=>{ // רחובות מדומים: כל המפה נעה, הרכב נשאר במקום
+ return `<div class="map"><svg class="m" viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0c1626" stop-opacity=".85"/><stop offset=".35" stop-color="#0c1626" stop-opacity="0"/></linearGradient></defs><g id="world"></g><rect x="-900" y="-500" width="1800" height="1000" fill="url(#fade)"/><g transform="translate(0,150)"><circle r="46" fill="#2f7bff" opacity=".25"/><circle r="29" fill="#fff"/><path d="M0-19 14 15 0 8-14 15z" fill="#1f6bff"/></g></svg>
+ <div class="turn"><svg viewBox="0 0 24 24"><path d="M6 21V12q0-4 4-4h9M14 3l5 5-5 5"/></svg><div><b id="dist">300 מ'</b><span>ימינה לדרך השלום</span></div></div><div class="eta"><div><b>18:04</b>הגעה</div><div><b>22</b>דק'</div><div><b>14</b>ק"מ</div></div></div>`};
+const mus=`<div class="mus"><div class="cov"></div><b>שיר לדרך</b><small>מתנגן מהטלפון</small><div class="bar"><i id="pb" style="width:38%"></i></div><div class="ctl"><svg viewBox="0 0 24 24"><path d="M18 5v14L8 12zM5 5h2v14H5z"/></svg><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM17 5h2v14h-2z"/></svg></div></div>`;
+const homeH=`<div class="home">${A.slice(0,port?9:cols*2).map(([g,t,c])=>`<div class="app">${ic(g,c)}${t}</div>`).join('')}</div>`;
+document.getElementById('s').innerHTML=rail+(mode=='home'?homeH:mode=='split'?map()+mus:map());
+const w=document.getElementById('world');
+if(w){let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647;const P=400;let one='';
+ for(let gx=-5;gx<5;gx++)for(let gy=0;gy<2;gy++){const x=gx*200+20,y=gy*200+18;const t=R();if(t<.16)one+=`<rect x="${x}" y="${y}" width="164" height="164" rx="10" fill="#1d4a3c"/>`;else for(let i=0;i<2;i++)for(let j=0;j<2;j++)one+=`<rect x="${x+i*84}" y="${y+j*84}" width="${60+R()*18}" height="${60+R()*18}" rx="4" fill="#20344f"/>`}
+ for(const y of[0,200])one+=`<path d="M-1100 ${y}H1100" stroke="${y?'#2f4767':'#3b577d'}" stroke-width="${y?16:24}"/>`;
+ one+=`<text x="110" y="6" fill="#b4c6df" font-size="17" font-weight="600" text-anchor="middle">דרך השלום</text><text x="-300" y="206" fill="#8aa0bf" font-size="17" text-anchor="middle">הרצל</text>`;
+ let s='';for(let k=-3;k<=2;k++)s+=`<g transform="translate(0,${k*P})">${one}</g>`;
+ for(const x of[-800,-600,-400,-200,200,400,600,800])s+=`<path d="M${x}-1300V1300" stroke="#2f4767" stroke-width="${x==-200?22:15}"/>`;
+ s+='<path d="M0-1300V1300" stroke="#4a6a96" stroke-width="40"/><path d="M0-1300V1300" stroke="#3d8bff" stroke-width="22"/>';
+ w.innerHTML=s;window.setT=t=>{w.setAttribute('transform',`rotate(-14) scale(1.15) translate(0,${(t%1)*P})`);const p=document.getElementById('pb');if(p)p.style.width=38+t*1.2+'%'};setT(.32)}
+</script></body></html>

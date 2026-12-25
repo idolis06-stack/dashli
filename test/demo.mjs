@@ -7,6 +7,6 @@ export const buildDemo = (dir, extra = {}) => {
   cat.products.forEach((p, i) => { Object.assign(p, { verified: true, orders: true, approval: 'בדיקה', price: 100 + i * 10, ship: { min: 5, max: 9 }, specs: [['בדיקה', 'בדיקה']], box: ['בדיקה'] }); p.variants?.forEach((v, j) => { v.price = 200 + j * 50; }); });
   Object.assign(store, { ordersOpen: true, email: 'test@example.com', businessName: 'בדיקה', businessId: '000', taxNote: 'בדיקה.', warrantyMonths: 12, paypalMe: 'demo' }, extra);
   writeFileSync(dir + '/c.json', JSON.stringify(cat)); writeFileSync(dir + '/s.json', JSON.stringify(store));
-  execFileSync('node', ['build.mjs', '--catalog', dir + '/c.json', '--store', dir + '/s.json', '--out', dir + '/site']);
+  execFileSync('node', ['build.mjs', '--catalog', dir + '/c.json', '--store', dir + '/s.json', '--out', dir + '/site', '--media', process.env.MEDIA || 'media']);
   return dir + '/site';
 };

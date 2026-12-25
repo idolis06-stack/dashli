@@ -1,0 +1,20 @@
+{
+  "desk": {
+    "count": 96,
+    "width": 1600,
+    "height": 900,
+    "path": "media/desk/"
+  },
+  "phone": {
+    "count": 72,
+    "width": 900,
+    "height": 1200,
+    "path": "media/phone/"
+  },
+  "stills": [
+    "car-day",
+    "car-night",
+    "rear",
+    "mount"
+  ]
+}

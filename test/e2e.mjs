@@ -8,30 +8,41 @@ import assert from 'node:assert/strict';
 import { buildDemo } from './demo.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const shots = process.argv[2], tmp = mkdtempSync(join(tmpdir(), 'dashli-'));
-const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 const serve = dir => new Promise(ok => { const s = createServer((q, r) => { let f = join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/dashli/, '')); if (f.endsWith('/')) f += 'index.html'; if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': type[extname(f)] || 'text/plain' }).end(readFileSync(f)); }).listen(0, () => ok({ s, url: `http://localhost:${s.address().port}/dashli/` })); });
 const walk = d => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]);
 
-const live = await serve('docs'), me = await serve(buildDemo(tmp + '/me')), sdk = await serve(buildDemo(tmp + '/sdk', { paypalClientId: 'test' }));
+const docs = process.env.DOCS || 'docs';
+const live = await serve(docs), me = await serve(buildDemo(tmp + '/me')), sdk = await serve(buildDemo(tmp + '/sdk', { paypalClientId: 'test' }));
 const browser = await chromium.launch(), errors = [];
 const open = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); return p; };
 const phone = await open(390, 664), desk = await open(1280, 800);
 
 // האתר החי: קישורים פנימיים, גלישה לצדדים, כפתור מעל הקפל, ואי אפשר להזמין
-for (const f of walk('docs').filter(f => f.endsWith('.html'))) {
-  const rel = f.slice(5).replace('index.html', '');
+for (const f of walk(docs).filter(f => f.endsWith('.html'))) {
+  const rel = f.slice(docs.length + 1).replace('index.html', '');
   await phone.goto(live.url + rel);
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'גלישה לצדדים: ' + rel);
   assert.equal(await phone.locator('[data-add]').count(), 0, 'כפתור קנייה באתר סגור');
   for (const h of await phone.$$eval('a[href]', a => a.map(x => x.href).filter(h => h.startsWith(location.origin)))) {
-    const u = new URL(h), file = join('docs', u.pathname.replace('/dashli', ''), u.pathname.endsWith('/') ? 'index.html' : '');
+    const u = new URL(h), file = join(docs, u.pathname.replace('/dashli', ''), u.pathname.endsWith('/') ? 'index.html' : '');
     assert.ok(existsSync(file), `קישור שבור ב-${rel}: ${h}`);
     if (u.hash) assert.ok(readFileSync(file, 'utf8').includes(`id="${u.hash.slice(1)}"`), `עוגן שבור ב-${rel}: ${h}`);
   }
 }
 await phone.goto(live.url); await desk.goto(live.url);
-const cta = await phone.locator('.hero .btn').boundingBox(); assert.ok(cta.y + cta.height <= 664, 'הכפתור מתחת לקפל');
-for (const p of [phone, desk]) { await p.locator('[name=aux][value=n]').check({ force: true }); await p.locator('[name=fm][value=y]').check({ force: true }); assert.match(await p.locator('[data-result]').innerText(), /השתמשו ב-FM/); }
+const cta = await phone.locator('.cap.one .btn').boundingBox(); assert.ok(cta.y + cta.height <= 664, 'הכפתור מתחת לקפל');
+for (const p of [phone, desk]) {
+  // הפתיח: שלוש כותרות לפי הגלילה, והפריים האחרון מצויר בסוף
+  const at = async f => { await p.evaluate(f => { const s = document.querySelector('.scene'); scrollTo({ top: s.offsetTop + f * (s.offsetHeight - innerHeight), behavior: 'instant' }); }, f); await p.waitForTimeout(700); return p.evaluate(() => [document.querySelector('.scene').dataset.step, getComputedStyle(document.querySelector('.stick canvas')).opacity]); };
+  await p.locator('.stick canvas.on').waitFor({ state: 'attached' });
+  assert.deepEqual(await at(.4), ['2', '1']); assert.deepEqual(await at(.98), ['3', '1']);
+  await p.locator('[data-filter=moto]').click(); assert.equal(await p.locator('#products .card:visible').count(), 1, 'סינון המוצרים'); await p.locator('[data-filter=""]').click();
+}
+{ // העדפת פחות תנועה: תמונה אחת, בלי גלילה ארוכה
+  const c = await browser.newContext({ viewport: { width: 390, height: 664 }, reducedMotion: 'reduce' }), p = await c.newPage(); await p.goto(live.url);
+  assert.equal(await p.locator('.scene.flat').count(), 1); assert.ok(await p.evaluate(() => document.querySelector('.scene').offsetHeight < 700));
+}
 if (shots) for (const [p, n] of [[phone, 'phone'], [desk, 'desk']]) {
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/${n}-top.png` }); await p.screenshot({ path: `${shots}/${n}-full.png`, fullPage: true });
   await p.goto(live.url + 'p/max/'); await p.screenshot({ path: `${shots}/${n}-product.png` });
@@ -44,9 +55,8 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   const p = await open(390, 664), sent = []; let fail = 1;
   await p.route('https://formsubmit.co/**', r => { if (fail-- > 0) return r.fulfill({ status: 500, body: '{}' }); sent.push(r.request().postDataJSON()); return r.fulfill({ json: { success: 'true' }, headers: { 'access-control-allow-origin': '*' } }); });
   await p.goto(me.url + 'p/max/?utm_source=tiktok');
-  // סרגל הקנייה התחתון מכסה את תחתית המסך, אז גוללים את הבחירה למרכז כמו שקונה היה עושה
-  await p.locator('[value=cam]').evaluate(x => x.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await p.locator('[value=cam]').check({ force: true }); assert.equal(await p.locator('.price').innerText(), '₪250');
+  assert.equal(await p.locator('.buybar').isVisible(), false, 'סרגל הקנייה מכסה את הבחירות');
+  await p.locator('[value=cam]').click(); assert.equal(await p.locator('.price').innerText(), '₪250'); assert.match(await p.locator('[data-main]').getAttribute('src'), /max-cam/);
   await p.locator('.buy [data-add]').click(); await p.getByLabel('עוד').click();
   assert.match(await p.locator('.ft .tot').innerText(), /₪500/);
   if (shots) await p.screenshot({ path: `${shots}/cart.png` });

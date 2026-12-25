@@ -7,61 +7,12 @@
   ],
   "products": [
     {
-      "id": "one",
-      "category": "car",
-      "name": "Dashli One",
-      "kind": "מסך נייד לרכב",
-      "short": "7 אינץ'. הקומפקטי.",
-      "about": "מסך קטן שתופס מעט מקום על הדשבורד. גדול יותר מהטלפון, ומתאים גם לרכב קטן.",
-      "art": "screen-s",
-      "goesWith": [],
-      "variantLabel": "מצלמת רוורס",
-      "variants": [
-        { "id": "solo", "name": "בלי מצלמה", "price": 249 },
-        { "id": "cam", "name": "עם מצלמה", "price": 279 }
-      ],
-      "orders": false,
-      "needsApproval": true,
-      "verified": false,
-      "price": null,
-      "ship": null,
-      "specs": [
-        ["גודל מסך", "7 אינץ'"]
-      ],
-      "box": [],
-      "audio": [],
-      "images": []
-    },
-    {
-      "id": "plus",
-      "hidden": true,
-      "category": "car",
-      "name": "Dashli Plus",
-      "kind": "מסך נייד לרכב",
-      "short": "9 אינץ'. באמצע.",
-      "about": "יותר שטח למפה מ-Dashli One, בלי הרוחב של Dashli Max.",
-      "art": "screen-m",
-      "goesWith": [],
-      "orders": false,
-      "needsApproval": true,
-      "verified": false,
-      "price": null,
-      "ship": null,
-      "specs": [
-        ["גודל מסך", "9 אינץ'"]
-      ],
-      "box": [],
-      "audio": [],
-      "images": []
-    },
-    {
       "id": "max",
       "category": "car",
       "name": "Dashli Max",
       "kind": "מסך נייד לרכב",
       "short": "10.26 אינץ'. הרחב.",
       "about": "מסך רחב ונמוך, עם מקום למפה גדולה בלי להתנשא מעל הדשבורד.",
-      "art": "screen-l",
       "goesWith": [],
       "variantLabel": "מצלמת רוורס",
       "variants": [
@@ -85,8 +36,48 @@
       ],
       "box": ["מסך", "תושבת", "מדבקה", "כבל חשמל", "כבל וידאו למצלמה", "מדריך", "מצלמת רוורס, רק בגרסה עם מצלמה"],
       "audio": ["speaker", "fm", "aux"],
-      "images": [],
-      "note": "הקול לא עובר לרכב ב-Bluetooth. שומעים ברמקול של המסך, או דרך רמקולי הרכב ב-FM או בכבל AUX. כבל AUX לא כלול."
+      "images": ["max-1", "max-2", "max-cam"],
+      "note": "הקול לא עובר לרכב ב-Bluetooth. שומעים ברמקול של המסך, או דרך רמקולי הרכב ב-FM או בכבל AUX. כבל AUX לא כלול.",
+      "chips": [
+        ["phone", "CarPlay ו-Android Auto"],
+        ["screen", "מסך רחב, 10.26 אינץ'"],
+        ["radio", "הרדיו נשאר במקום"],
+        ["camera", "גרסה עם מצלמת רוורס"]
+      ],
+      "variantImages": {
+        "cam": "max-cam"
+      }
+    },
+    {
+      "id": "one",
+      "category": "car",
+      "name": "Dashli One",
+      "kind": "מסך נייד לרכב",
+      "short": "7 אינץ'. הקומפקטי.",
+      "about": "מסך קטן שתופס מעט מקום על הדשבורד. גדול יותר מהטלפון, ומתאים גם לרכב קטן.",
+      "goesWith": [],
+      "variantLabel": "מצלמת רוורס",
+      "variants": [
+        { "id": "solo", "name": "בלי מצלמה", "price": 249 },
+        { "id": "cam", "name": "עם מצלמה", "price": 279 }
+      ],
+      "orders": false,
+      "needsApproval": true,
+      "verified": false,
+      "price": null,
+      "ship": null,
+      "specs": [
+        ["גודל מסך", "7 אינץ'"]
+      ],
+      "box": [],
+      "audio": [],
+      "images": ["one-1"],
+      "chips": [
+        ["phone", "CarPlay ו-Android Auto"],
+        ["screen", "מסך קומפקטי, 7 אינץ'"],
+        ["radio", "הרדיו נשאר במקום"],
+        ["camera", "גרסה עם מצלמת רוורס"]
+      ]
     },
     {
       "id": "turn",
@@ -95,7 +86,6 @@
       "kind": "מסך נייד לרכב",
       "short": "8 אינץ', מסתובב.",
       "about": "מסך שעובד גם לרוחב וגם לגובה. לגובה רואים יותר מהדרך שלפניכם על המפה.",
-      "art": "screen-t",
       "goesWith": [],
       "orders": false,
       "needsApproval": true,
@@ -108,6 +98,33 @@
       ],
       "box": [],
       "audio": [],
+      "images": ["turn-1", "turn-2"],
+      "chips": [
+        ["phone", "CarPlay ו-Android Auto"],
+        ["screen", "מסך 8 אינץ'"],
+        ["rotate", "עובד לגובה ולרוחב"],
+        ["radio", "הרדיו נשאר במקום"]
+      ]
+    },
+    {
+      "id": "plus",
+      "hidden": true,
+      "category": "car",
+      "name": "Dashli Plus",
+      "kind": "מסך נייד לרכב",
+      "short": "9 אינץ'. באמצע.",
+      "about": "יותר שטח למפה מ-Dashli One, בלי הרוחב של Dashli Max.",
+      "goesWith": [],
+      "orders": false,
+      "needsApproval": true,
+      "verified": false,
+      "price": null,
+      "ship": null,
+      "specs": [
+        ["גודל מסך", "9 אינץ'"]
+      ],
+      "box": [],
+      "audio": [],
       "images": []
     },
     {
@@ -117,7 +134,6 @@
       "kind": "מסך לאופנוע ולקטנוע",
       "short": "מסך שמותקן על הכידון.",
       "about": "ניווט מול העיניים במקום טלפון על הכידון.",
-      "art": "moto",
       "goesWith": [],
       "variants": [
         { "id": "5", "name": "5 אינץ'", "price": 349 },
@@ -135,7 +151,11 @@
       ],
       "box": [],
       "audio": [],
-      "images": []
+      "images": ["moto-1"],
+      "chips": [
+        ["phone", "CarPlay ו-Android Auto"],
+        ["screen", "5 או 7 אינץ'"]
+      ]
     },
     {
       "id": "camera",
@@ -144,7 +164,6 @@
       "kind": "תוספת למסך",
       "short": "מצלמה אחורית נפרדת, בחיבור חוטי.",
       "about": "למי שכבר יש מסך ורוצה להוסיף מצלמה. רשימת המסכים שהיא מתאימה להם תפורסם לפני פתיחת המכירה. צריכים גם מסך? את Dashli One ואת Dashli Max אפשר לבחור עם מצלמה.",
-      "art": "camera",
       "goesWith": [],
       "orders": false,
       "needsApproval": false,
@@ -164,7 +183,6 @@
       "kind": "תוספת למצלמה",
       "short": "לרכבים ארוכים, שבהם הכבל הרגיל לא מגיע.",
       "about": "מאריך את החיבור בין מצלמת הרוורס למסך. סוג החיבור יפורסם לפני פתיחת המכירה.",
-      "art": "cable",
       "goesWith": [],
       "orders": false,
       "needsApproval": false,
@@ -184,7 +202,6 @@
       "kind": "לרכב שכבר יש בו CarPlay בכבל",
       "short": "רק לרכב שכבר יש בו CarPlay בכבל.",
       "about": "מתחבר לשקע ה-USB של הרכב והופך CarPlay בכבל ל-CarPlay אלחוטי.",
-      "art": "adapter",
       "goesWith": [],
       "orders": false,
       "needsApproval": true,
@@ -194,8 +211,12 @@
       "specs": [],
       "box": [],
       "audio": [],
-      "images": [],
-      "note": "מתאים רק לרכב שכבר יש בו CarPlay שעובד בכבל. אם אין ברכב CarPlay, צריך מסך ולא מתאם."
+      "images": ["adapter-1"],
+      "note": "מתאים רק לרכב שכבר יש בו CarPlay שעובד בכבל. אם אין ברכב CarPlay, צריך מסך ולא מתאם.",
+      "chips": [
+        ["phone", "CarPlay בלי כבל"],
+        ["plug", "מתחבר לשקע USB"]
+      ]
     },
     {
       "id": "headrest",
@@ -204,7 +225,6 @@
       "kind": "לנוסעים מאחור",
       "short": "מחזיקה מסך או טאבלט למושב האחורי.",
       "about": "נתפסת על משענת הראש הקדמית, לנוסעים במושב האחורי.",
-      "art": "headrest",
       "goesWith": [],
       "orders": false,
       "needsApproval": false,
@@ -214,7 +234,9 @@
       "specs": [],
       "box": [],
       "audio": [],
-      "images": []
+      "images": ["headrest-1"],
+      "chips": [],
+      "note": "המסך או הטאבלט שבתמונה לא כלולים."
     },
     {
       "id": "starter",
@@ -223,7 +245,6 @@
       "kind": "ציוד לדרך",
       "short": "להתנעה כשהמצבר נגמר.",
       "about": "סוללה ניידת שעוזרת להתניע רכב עם מצבר חלש.",
-      "art": "starter",
       "goesWith": ["inflator"],
       "orders": false,
       "needsApproval": false,
@@ -233,7 +254,8 @@
       "specs": [],
       "box": [],
       "audio": [],
-      "images": []
+      "images": ["starter-1"],
+      "chips": []
     },
     {
       "id": "inflator",
@@ -242,7 +264,6 @@
       "kind": "ציוד לדרך",
       "short": "לניפוח צמיגים בלי תחנת דלק.",
       "about": "מנפח קטן שנשאר בתא המטען.",
-      "art": "inflator",
       "goesWith": ["starter"],
       "orders": false,
       "needsApproval": false,
@@ -252,7 +273,8 @@
       "specs": [],
       "box": [],
       "audio": [],
-      "images": []
+      "images": ["inflator-1"],
+      "chips": []
     }
   ]
 }
