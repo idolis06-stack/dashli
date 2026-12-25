@@ -1,6 +1,6 @@
 {
   "categories": [
-    { "id": "car", "name": "מסכים לרכב", "line": "שלושה דגמים, מהבסיסי למתקדם" },
+    { "id": "car", "name": "מסכים לרכב", "line": "7 עד 10.26 אינץ'" },
     { "id": "moto", "name": "מסך לאופנוע", "line": "5 או 7 אינץ'" },
     { "id": "addons", "name": "מצלמות ותוספות", "line": "רוורס, כבל, מתאם ותושבת" },
     { "id": "road", "name": "ציוד לדרך", "line": "התנעה וניפוח" }
@@ -8,26 +8,36 @@
   "products": [
     {
       "id": "one", "category": "car", "name": "Dashli One", "kind": "מסך נייד לרכב",
-      "short": "הדגם הבסיסי, בלי מצלמה.",
-      "about": "למי שרוצה ניווט, מוזיקה ושיחות על מסך גדול יותר מהטלפון, ולא צריך מצלמת רוורס.",
-      "art": "screen-s", "goesWith": ["camera"],
-      "orders": false, "needsApproval": true, "tempPrice": 249,
-      "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
+      "short": "7 אינץ'. הקומפקטי.",
+      "about": "מסך קטן שתופס מעט מקום על הדשבורד. גדול יותר מהטלפון, ומתאים גם לרכב קטן.",
+      "art": "screen-s", "goesWith": ["cable"],
+      "variantLabel": "מצלמת רוורס", "variants": [{"id": "solo", "name": "בלי מצלמה", "price": 249}, {"id": "cam", "name": "עם מצלמה", "price": 279}],
+      "orders": false, "needsApproval": true,
+      "verified": false, "price": null, "ship": null, "specs": [["גודל מסך", "7 אינץ'"]], "box": [], "audio": [], "images": []
     },
     {
       "id": "plus", "category": "car", "name": "Dashli Plus", "kind": "מסך נייד לרכב",
-      "short": "הדגם האמצעי.",
-      "about": "מסך נייד לרכב, לשימוש יומיומי עם הטלפון שכבר יש לכם.",
-      "art": "screen-m", "goesWith": ["camera", "cable"],
-      "orders": false, "needsApproval": true, "tempPrice": 329,
-      "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
+      "short": "9 אינץ'. באמצע.",
+      "about": "יותר שטח למפה מ-Dashli One, בלי הרוחב של Dashli Max.",
+      "art": "screen-m", "goesWith": ["camera"],
+      "orders": false, "needsApproval": true,
+      "verified": false, "price": null, "ship": null, "specs": [["גודל מסך", "9 אינץ'"]], "box": [], "audio": [], "images": []
     },
     {
       "id": "max", "category": "car", "name": "Dashli Max", "kind": "מסך נייד לרכב",
-      "short": "הדגם המתקדם.",
-      "about": "המסך הבכיר בסדרה, למי שנמצא הרבה על הכביש.",
-      "art": "screen-l", "goesWith": ["camera", "cable"],
-      "orders": false, "needsApproval": true, "tempPrice": null,
+      "short": "10.26 אינץ'. הרחב.",
+      "about": "מסך רחב ונמוך, עם מקום למפה גדולה בלי להתנשא מעל הדשבורד.",
+      "art": "screen-l", "goesWith": ["cable"],
+      "variantLabel": "מצלמת רוורס", "variants": [{"id": "solo", "name": "בלי מצלמה", "price": 299}, {"id": "cam", "name": "עם מצלמה", "price": 349}],
+      "orders": false, "needsApproval": true,
+      "verified": false, "price": null, "ship": null, "specs": [["גודל מסך", "10.26 אינץ'"], ["רזולוציה", "1600 על 600"]], "box": [], "audio": [], "images": []
+    },
+    {
+      "id": "turn", "category": "car", "name": "Dashli Turn", "kind": "מסך נייד לרכב",
+      "short": "8 אינץ', מסתובב.",
+      "about": "מסך שאפשר לסובב.",
+      "art": "screen-t", "goesWith": ["camera"],
+      "orders": false, "needsApproval": true,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     },
     {
@@ -36,7 +46,7 @@
       "about": "ניווט מול העיניים במקום טלפון על הכידון.",
       "art": "moto", "goesWith": [],
       "variants": [{ "id": "5", "name": "5 אינץ'", "price": null }, { "id": "7", "name": "7 אינץ'", "price": null }],
-      "orders": false, "needsApproval": true, "tempPrice": 399,
+      "orders": false, "needsApproval": true,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     },
     {
@@ -44,8 +54,8 @@
       "short": "גרסה נפרדת לכל דגם מסך.",
       "about": "מצלמה אחורית שמתחברת למסך. בחרו את הגרסה לפי המסך שיש לכם.",
       "art": "camera", "goesWith": ["cable"], "variantLabel": "לאיזה מסך?",
-      "variants": [{ "id": "one", "name": "ל-Dashli One", "price": null }, { "id": "plus", "name": "ל-Dashli Plus", "price": null }, { "id": "max", "name": "ל-Dashli Max", "price": null }],
-      "orders": false, "needsApproval": false, "tempPrice": null,
+      "variants": [{ "id": "one", "name": "ל-Dashli One", "price": null }, { "id": "plus", "name": "ל-Dashli Plus", "price": null }, { "id": "max", "name": "ל-Dashli Max", "price": null }, { "id": "turn", "name": "ל-Dashli Turn", "price": null }],
+      "orders": false, "needsApproval": false,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     },
     {
@@ -53,7 +63,7 @@
       "short": "לרכבים ארוכים, שבהם הכבל הרגיל לא מגיע.",
       "about": "מאריך את החיבור בין מצלמת הרוורס למסך.",
       "art": "cable", "goesWith": [],
-      "orders": false, "needsApproval": false, "tempPrice": null,
+      "orders": false, "needsApproval": false,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     },
     {
@@ -61,7 +71,7 @@
       "short": "לרכב שכבר יש בו CarPlay בכבל.",
       "about": "מתחבר לשקע ה-USB של הרכב והופך חיבור קווי לאלחוטי. לא מתאים לרכב בלי CarPlay מקורי.",
       "art": "adapter", "goesWith": [],
-      "orders": false, "needsApproval": true, "tempPrice": null,
+      "orders": false, "needsApproval": true,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     },
     {
@@ -69,7 +79,7 @@
       "short": "מחזיקה מסך או טאבלט למושב האחורי.",
       "about": "נתפסת על משענת הראש הקדמית, לנוסעים במושב האחורי.",
       "art": "headrest", "goesWith": [],
-      "orders": false, "needsApproval": false, "tempPrice": null,
+      "orders": false, "needsApproval": false,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     },
     {
@@ -77,7 +87,7 @@
       "short": "להתנעה כשהמצבר נגמר.",
       "about": "סוללה ניידת שעוזרת להתניע רכב עם מצבר חלש.",
       "art": "starter", "goesWith": ["inflator"],
-      "orders": false, "needsApproval": false, "tempPrice": null,
+      "orders": false, "needsApproval": false,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     },
     {
@@ -85,7 +95,7 @@
       "short": "לניפוח צמיגים בלי תחנת דלק.",
       "about": "מנפח קטן שנשאר בתא המטען.",
       "art": "inflator", "goesWith": ["starter"],
-      "orders": false, "needsApproval": false, "tempPrice": null,
+      "orders": false, "needsApproval": false,
       "verified": false, "price": null, "ship": null, "specs": [], "box": [], "audio": [], "images": []
     }
   ]

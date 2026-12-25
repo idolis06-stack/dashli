@@ -64,7 +64,7 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   await p.route('https://www.paypal.com/**', r => r.fulfill({ contentType: 'text/javascript', body: `window.paypal={Buttons:o=>({render:async el=>{const b=document.createElement('button');b.id='fake';b.textContent='PayPal';b.onclick=async()=>{o.onClick();await o.createOrder({}, {order:{create:x=>{window.made=x}}});await o.onApprove({}, {order:{capture:async()=>({purchase_units:[{payments:{captures:[{id:'CAP1',status:'COMPLETED'}]}}]})}})};el.append(b)}})}` }));
   await p.goto(sdk.url + 'p/one/'); await p.locator('.buy [data-add]').click(); await p.locator('.ft .btn').first().click(); await fill(p); await p.locator('.ft .btn').first().click(); await p.locator('#fake').click();
   await p.getByText('התשלום עבר').waitFor();
-  const u = await p.evaluate(() => window.made.purchase_units[0]); assert.equal(u.amount.value, '100.00'); assert.equal(u.shipping.address.country_code, 'IL');
+  const u = await p.evaluate(() => window.made.purchase_units[0]); assert.equal(u.amount.value, '200.00'); assert.equal(u.shipping.address.country_code, 'IL');
   await p.waitForFunction(() => JSON.parse(localStorage['dashli-outbox']).length === 0);
   assert.equal(sent[0]['מזהה תשלום'], 'CAP1'); assert.equal(await p.locator('[data-count]').innerText(), '0');
 }
