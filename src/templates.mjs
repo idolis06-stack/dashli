@@ -20,14 +20,14 @@ const FAQ = [
   ['איך משלמים?', 'ב-PayPal. בשלב הזה אין דרך תשלום אחרת באתר.']
 ];
 const faq = (c, b) => `<section class="faq" id="faq"><div class="box"><div><h2>שאלות נפוצות</h2><p>לא מצאתם תשובה? ${c.store.email ? `כתבו לנו: <a href="mailto:${c.store.email}">${c.store.email}</a>` : 'הכתובת שלנו תופיע כאן לפני פתיחת המכירה.'}</p></div><div>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}<details><summary>אפשר לבטל?</summary><p>כן, תוך 14 יום מקבלת המוצר. <a href="${b}info/#cancel">כל הפרטים</a></p></details></div></div></section>`;
-const trust = `<section class="trust"><ul class="wrap"><li>${icon('shield')}<b>תשלום ב-PayPal</b><span>פרטי הכרטיס לא מגיעים אלינו</span></li><li>${icon('back')}<b>14 יום לביטול</b><span>מיום קבלת המוצר</span></li><li>${icon('radio')}<b>בלי להחליף רדיו</b><span>המסך נפרד מהמערכת של הרכב</span></li><li>${icon('chat')}<b>שירות בעברית</b><span>במייל</span></li></ul></section>`;
+const trust = c => `<section class="trust"><ul class="wrap"><li>${icon('shield')}<b>תשלום ב-PayPal</b><span>פרטי הכרטיס לא מגיעים אלינו</span></li><li>${icon('back')}<b>14 יום לביטול</b><span>מיום קבלת המוצר</span></li><li>${icon('radio')}<b>בלי להחליף רדיו</b><span>המסך נפרד מהמערכת של הרכב</span></li>${c.store.email ? `<li>${icon('chat')}<b>שירות בעברית</b><span>במייל</span></li>` : `<li>${icon('chat')}<b>הכול בעברית</b><span>האתר, הטפסים והמחירים בשקלים</span></li>`}</ul></section>`;
 const setup = b => `<section class="setup" id="setup"><div class="wrap"><h2>מתקינים לבד, <em>בלי לפרק כלום</em></h2><div class="steps">${[['mount', 'מניחים על הדשבורד', 'במקום יציב, נמוך מקו הראייה לכביש.'], ['car-day', 'מחברים לחשמל', 'מהשקע של הרכב.'], ['car-night', 'מצמידים את הטלפון', 'פעם אחת. משם CarPlay או Android Auto עולים על המסך.']].map(([i, t, s], k) => `<figure>${still(b, i, '')}<figcaption><b>${k + 1}. ${t}</b>${s}</figcaption></figure>`).join('')}</div></div></section>`;
 
 export const home = (c, b) => {
   const max = c.products.find(p => p.id === 'max'), cars = c.products.filter(p => p.category === 'car');
   const spec = (p, k) => p.specs.find(s => s[0] === k)?.[1];
   return `<section class="scene" data-scene><div class="stick"><picture><source media="(max-width:900px)" srcset="${b}media/phone-poster.webp" width="900" height="1200"><img src="${b}media/desk-poster.webp" alt="הדמיה: Dashli Max על דשבורד של רכב, מציג ניווט" width="1600" height="900" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas>
-<div class="cap one"><p class="kick">Dashli Max, 10.26 אינץ'</p><h1>CarPlay בכל רכב.<br><span>גם בישן שלכם.</span></h1><p>מסך רחב שמניחים על הדשבורד ומחברים לטלפון. הרדיו נשאר במקום.</p><div class="go"><a class="btn light" href="${b}p/max/" data-ev="hero_cta">לצפייה במסך</a><strong>${c.priceText(max)}</strong></div></div>
+<div class="cap one"><p class="kick"><bdi>Dashli Max</bdi>, <bdi>10.26 אינץ'</bdi></p><h1>CarPlay בכל רכב.<br><span>גם בישן שלכם.</span></h1><p>מסך רחב שמניחים על הדשבורד ומחברים לטלפון. הרדיו נשאר במקום.</p><div class="go"><a class="btn light" href="${b}p/max/" data-ev="hero_cta">לצפייה במסך</a><strong>${c.priceText(max)}</strong></div></div>
 <div class="cap two" aria-hidden="true"><h2>הדרך מול העיניים.</h2><p>ניווט ומוזיקה זה לצד זה, על מסך אחד.</p></div>
 <div class="cap three" aria-hidden="true"><h2>נכנסים לרוורס?<br><span>רואים מה מאחור.</span></h2><p>בגרסה עם מצלמת רוורס.</p></div></div></section>
 <section class="products" id="products"><div class="wrap"><h2>המוצרים שלנו</h2><div class="tabs" role="group" aria-label="סינון מוצרים"><button type="button" data-filter="" aria-pressed="true">הכול</button>${c.categories.map(k => `<button type="button" data-filter="${k.id}" aria-pressed="false">${c.esc(k.name)}</button>`).join('')}</div><div class="cards">${c.products.map(p => card(c, p, b)).join('')}</div></div></section>
@@ -35,7 +35,7 @@ export const home = (c, b) => {
 <section class="night">${still(b, 'car-night', 'הדמיה: המסך ברכב בלילה')}<div class="wrap"><h2>יום או לילה, <em>המפה איתכם</em></h2><p>מגדירים יעד לפני שיוצאים, והעיניים נשארות על הכביש.</p></div></section>
 <section class="compare" id="compare"><div class="wrap"><h2>איזה מסך <em>מתאים לכם?</em></h2><div class="tableWrap"><table><thead><tr><td></td>${cars.map(p => `<th scope="col"><a href="${b}p/${p.id}/">${img(b, p.images[0], '')}<span>${c.esc(p.name)}</span></a></th>`).join('')}</tr></thead><tbody>
 ${[['גודל', p => spec(p, 'גודל מסך')], ['כיוון', p => p.id === 'turn' ? 'לגובה ולרוחב' : 'לרוחב'], ['עם מצלמת רוורס', p => p.variants?.some(v => v.id === 'cam') ? c.nis(p.variants.find(v => v.id === 'cam').price) : 'אין'], ['מחיר', p => `<b>${c.priceText(p)}</b>`]].map(([t, f]) => `<tr><th scope="row">${t}</th>${cars.map(p => `<td>${f(p) || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></section>
-${setup(b)}${faq(c, b)}${trust}`;
+${setup(b)}${faq(c, b)}${trust(c)}`;
 };
 
 const BOX = [[/כבל/, 'cable'], [/תושבת/, 'stand'], [/מדריך/, 'book'], [/מדבקה/, 'sticker'], [/מצלמ/, 'camera'], [/מסך/, 'screen']];
@@ -53,5 +53,5 @@ ${isMax ? `<section class="bento"><div class="wrap"><div class="txt"><h2>משד�
 ${carScreen ? setup(b) : ''}
 ${p.specs.length || p.box.length ? `<section class="info"><div class="wrap">${p.specs.length ? `<div><h2>מפרט</h2><table class="specs">${p.specs.map(([k, v]) => `<tr><th scope="row">${c.esc(k)}</th><td>${c.esc(v)}</td></tr>`).join('')}${p.audio.length ? `<tr><th scope="row">קול</th><td>${p.audio.map(a => c.SOUND[a]).join(', ')}</td></tr>` : ''}</table></div>` : ''}${p.box.length ? `<div class="inbox"><h2>מה בקופסה</h2><ul>${p.box.map(x => `<li><span>${icon((BOX.find(([r]) => r.test(x)) || [0, 'box'])[1])}</span>${c.esc(x)}</li>`).join('')}</ul></div>` : ''}</div></section>` : ''}
 <section class="products more"><div class="wrap"><h2>עוד מוצרים</h2><div class="cards">${c.products.filter(x => x.id !== p.id).sort((x, y) => (y.category === p.category) - (x.category === p.category)).slice(0, 4).map(x => card(c, x, b)).join('')}</div></div></section>
-${carScreen ? faq(c, b) : ''}${trust}${c.priced(p) ? `<div class="buybar"><span><b>${c.esc(p.name)}</b><span data-price>${c.nis(c.priceOf(p, first))}</span></span>${button('')}</div>` : ''}`;
+${carScreen ? faq(c, b) : ''}${trust(c)}${c.priced(p) ? `<div class="buybar"><span><b>${c.esc(p.name)}</b><span data-price>${c.nis(c.priceOf(p, first))}</span></span>${button('')}</div>` : ''}`;
 };

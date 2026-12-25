@@ -8,10 +8,17 @@ node test/e2e.mjs     # בדיקת קנייה מלאה מול PayPal ו-FormSubm
 ```
 
 ## עדכון מוצר (`data/catalog.json`)
-- `verified`: רק אחרי שהדגם המדויק אומת אצל הספק. אז ממלאים `price`, `ship: {min, max}` בימי עסקים, `specs`, `box`, `audio` (`speaker` / `aux` / `fm` / `bluetooth`) ו-`images` (נתיב בתוך `docs/`, למשל `img/one-1.jpg`). מחיר (`price`, גם בתוך `variants`) ושורות `specs` שכבר ידועות אפשר לפרסם גם לפני כן, והעמוד יציין שהמחיר עשוי להשתנות. זמן משלוח רק עם `verified`. `note` הוא משפט שחייבים לראות לפני הקנייה.
+- `verified`: רק אחרי שהדגם המדויק אומת אצל הספק. אז ממלאים `price`, `ship: {min, max}` בימי עסקים, `specs`, `box`, `audio` (`speaker` / `aux` / `fm` / `bluetooth`) ו-`images` (שם קובץ מתוך `media/`, בלי הסיומת). `variantImages` קובע איזו תמונה מוצגת לכל גרסה, ו-`chips` את ארבע התכונות עם האייקונים. מחיר (`price`, גם בתוך `variants`) ושורות `specs` שכבר ידועות אפשר לפרסם גם לפני כן, והעמוד יציין שהמחיר עשוי להשתנות. זמן משלוח רק עם `verified`. `note` הוא משפט שחייבים לראות לפני הקנייה.
 - `orders`: המתג שפותח או סוגר הזמנות למוצר. במוצר עם `needsApproval` (משדר אלחוטית) חייבים גם `approval`, כלומר מספר האישור או הפניה לתשובת משרד התקשורת.
 - `hidden: true`: מסתיר מוצר מהחנות בלי למחוק אותו.
 - אין לשמור כאן ספקים או עלויות. הבנייה נכשלת אם הם נמצאים בקובץ.
+
+## תמונות והדמיות
+- כל התמונות ב-`media/` (webp). הבנייה נעצרת אם תמונה חסרה.
+- תמונות מוצר, עם Blender כמודול Python (`pip install bpy pillow numpy`):
+  `node render/ui/shoot.cjs /tmp/ui`, אחר כך `python render/products.py /tmp/ui /tmp/out 1200 56`, ובסוף `python render/post.py /tmp/out media 1200`.
+- הפתיח בדף הבית מצייר פריימים לפי הגלילה: `media/desk/000.webp` והלאה למחשב, `media/phone/` לטלפון. הכמות והגודל ב-`data/scene.json`. עם `count: 0` מוצגת רק התמונה `desk-poster` או `phone-poster`.
+- בדיקה עם תמונות ותיקייה אחרות: `node build.mjs --media X --out Y` ואז `MEDIA=X DOCS=Y node test/e2e.mjs`.
 
 ## פתיחת החנות (`data/store.json`)
 `ordersOpen: true` הוא המתג הראשי. הוא דורש `email`, `businessName`, `businessId`, `taxNote`, `warrantyMonths` ואמצעי תשלום:
