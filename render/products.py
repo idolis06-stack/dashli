@@ -115,11 +115,24 @@ def suction(e, x, z, foot):
     """זרוע כדורית וכרית הצמדה מאחורי המסך; foot = מיקום הכרית בעולם"""
     cyl(.24, .12, plastic(), parent=e, pos=(x, .16, z), rot=(90, 0, 0)); ball(.13, satin(), (x, .3, z), e)
 
+def pad_rubber():
+    m = mat('pad', (.016, .016, .017), .62); nt = m.node_tree; N = nt.nodes; L = nt.links; b = N['Principled BSDF']; c = N.new('ShaderNodeTexCoord'); out = None
+    for ang in (45, -45):
+        mp = N.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value[2] = R(ang); w = N.new('ShaderNodeTexWave'); w.inputs['Scale'].default_value = 9
+        L.new(c.outputs['Object'], mp.inputs[0]); L.new(mp.outputs[0], w.inputs[0])
+        if out: x = N.new('ShaderNodeMath'); x.operation = 'MULTIPLY'; L.new(out, x.inputs[0]); L.new(w.outputs[1], x.inputs[1]); out = x.outputs[0]
+        else: out = w.outputs[1]
+    u = N.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .5; u.inputs['Distance'].default_value = .012; L.new(out, u.inputs['Height']); L.new(u.outputs[0], b.inputs['Normal']); return m
 def P_max(ui='max-split.png', cam=(-1.9, -8.6, 2.0), at=(0, 0, .66), lens=108):
     e = display(2.66, 1.09, .17, 2.44, .915, .1, ui, (0, 0, .82), (-7, 0, 0), (.0, .0))
     # רגל שטוחה ורחבה
-    prism([(-.83, -.32), (.83, -.32), (.66, .42), (-.66, .42)], .055, plastic(), axis='z', pos=(0, .1, .03), bevel=.022)
-    prism([(-.55, 0), (.55, 0), (.42, .2), (-.42, .2)], .3, plastic(), pos=(0, .13, .05), bevel=.03)
+    # לוחית גומי גמישה עם שקעים בשוליים ומרקם, כמו בדגם של הספק
+    q = [(.46, -.40), (.90, -.40), (.99, -.31), (.99, -.17), (.93, -.11), (.93, .11), (.99, .17), (.99, .31), (.90, .40), (.46, .40), (.41, .34)]
+    pad = q + [(-x, y) for x, y in q[::-1]] + [(-.41, -.34), (.41, -.34)]
+    pad = [v for i, v in enumerate(pad) if v not in pad[:i]]
+    prism(pad, .06, pad_rubber(), axis='z', pos=(0, .08, .03), bevel=.016)
+    box(1.82, .012, .012, mat('groove', (.004, .004, .004), .8), pos=(0, .2, .058), bevel=0)
+    prism([(-.5, 0), (.5, 0), (.4, .17), (-.4, .17)], .34, plastic(), pos=(0, .1, .058), bevel=.03)
     prism([(-.3, 0), (.3, 0), (.26, .55), (-.26, .55)], .09, satin(), pos=(0, .17, .16), bevel=.03)
     studio(cam, at, lens)
 def P_max2():
