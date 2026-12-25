@@ -16,7 +16,7 @@
       "verified": false, "price": null, "ship": null, "specs": [["גודל מסך", "7 אינץ'"]], "box": [], "audio": [], "images": []
     },
     {
-      "id": "plus", "category": "car", "name": "Dashli Plus", "kind": "מסך נייד לרכב",
+      "id": "plus", "hidden": true, "category": "car", "name": "Dashli Plus", "kind": "מסך נייד לרכב",
       "short": "9 אינץ'. באמצע.",
       "about": "יותר שטח למפה מ-Dashli One, בלי הרוחב של Dashli Max.",
       "art": "screen-m", "goesWith": ["camera"],

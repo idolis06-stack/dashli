@@ -6,7 +6,10 @@ import { art, scene, mark } from './src/art.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const store = JSON.parse(readFileSync(arg('store', 'data/store.json')));
-const { categories, products } = JSON.parse(readFileSync(arg('catalog', 'data/catalog.json')));
+const { categories, products: all } = JSON.parse(readFileSync(arg('catalog', 'data/catalog.json')));
+// מוצר עם hidden: true לא מופיע בשום מקום, כולל כאפשרות בתוספות שמתאימות לו
+const hidden = new Set(all.filter(p => p.hidden).map(p => p.id));
+const products = all.filter(p => !p.hidden).map(p => ({ ...p, goesWith: p.goesWith.filter(g => !hidden.has(g)), ...(p.variants ? { variants: p.variants.filter(v => !hidden.has(v.id)) } : {}) }));
 const out = arg('out', 'docs');
 
 /* ---- בדיקות: עדיף שהבנייה תיכשל מאשר שיתפרסם פרט לא נכון ---- */
@@ -87,7 +90,7 @@ const faq = [
   ['זה מתאים לכל רכב?', 'מסך נייד עומד על הדשבורד ומקבל חשמל מהרכב, אז אין צורך להחליף את הרדיו. צריך לבדוק שלושה דברים: מקום יציב שלא חוסם את שדה הראייה, שקע חשמל זמין, ודרך להעביר את הקול לרמקולים. אפשר לבדוק את הקול בחלק "איך תשמעו את זה ברכב?" למעלה.'],
   ['צריך להחליף את הרדיו?', 'לא. המסך נפרד מהרדיו המקורי, והרדיו נשאר במקום.'],
   ['זה עובד בלי טלפון?', 'CarPlay ו-Android Auto פועלים מהטלפון. המסך מציג אותם ומאפשר לשלוט בהם, אבל הטלפון צריך להיות ברכב.'],
-  ['מה ההבדל בין המסכים?', 'בעיקר הגודל: Dashli One הוא 7 אינץ\', Plus הוא 9, Max הוא 10.26, ו-Turn הוא מסך 8 אינץ\' שמסתובב. את One ואת Max יש גם עם מצלמת רוורס. המפרט המלא יופיע בעמוד המוצר כשהדגם יעלה למכירה.'],
+  ['מה ההבדל בין המסכים?', 'בעיקר הגודל: Dashli One הוא 7 אינץ\', Max הוא 10.26, ו-Turn הוא מסך 8 אינץ\' שמסתובב. את One ואת Max יש גם עם מצלמת רוורס. המפרט המלא יופיע בעמוד המוצר כשהדגם יעלה למכירה.'],
   ['איך משלמים?', 'ב-PayPal. בשלב הזה אין דרך תשלום אחרת באתר.'],
   ['אפשר לבטל?', 'כן, תוך 14 יום מקבלת המוצר. כל הפרטים בעמוד <a href="info/#cancel">ביטולים והחזרות</a>.']
 ];
@@ -99,7 +102,7 @@ page({
 <a class="btn" href="#car" data-ev="hero_cta">${inCat('car').some(priced) ? `לבחירת מסך, מ-${nis(Math.min(...inCat('car').filter(priced).map(minPrice)))}` : 'לכל המסכים'}</a></div>
 <div class="stage" data-show="nav">${scene()}<span class="tagArt">איור להמחשה</span><div class="tabs" role="group" aria-label="מה מוצג על המסך"><button type="button" data-tab="off" aria-pressed="false">בלי</button><button type="button" data-tab="nav" aria-pressed="true">ניווט</button><button type="button" data-tab="music" aria-pressed="false">מוזיקה</button><button type="button" data-tab="call" aria-pressed="false">שיחה</button></div></div></div>
 <section id="signs" style="padding-bottom:0"><div class="wrap"><nav class="signs" aria-label="קטגוריות">${categories.map(c => `<a class="sign" href="#${c.id}"><span><b>${esc(c.name)}</b>${ARROW}<small>${esc(c.line)}</small></span></a>`).join('')}</nav></div></section>
-<section id="car"><div class="wrap"><h2>ארבעה מסכים לרכב</h2><p class="lead">כולם עומדים על הדשבורד ומציגים את מה שבטלפון. ההבדל העיקרי הוא בגודל.</p><div class="grid screens">${inCat('car').map(p => card(p, b)).join('')}</div></div></section>
+<section id="car"><div class="wrap"><h2>מסכים לרכב, לפי גודל</h2><p class="lead">כולם עומדים על הדשבורד ומציגים את מה שבטלפון. ההבדל העיקרי הוא בגודל.</p><div class="grid screens">${inCat('car').map(p => card(p, b)).join('')}</div></div></section>
 <section class="band"><div class="wrap split"><div><h2>מהקופסה לנסיעה</h2><p class="lead">בלי לפרק את הדשבורד ובלי לנתק את הרדיו המקורי.</p></div><ol class="steps"><li><h3>מניחים</h3><p>בוחרים מקום יציב על הדשבורד, נמוך מקו הראייה לכביש.</p></li><li><h3>מחברים לחשמל</h3><p>מהשקע של הרכב.</p></li><li><h3>מצמידים את הטלפון</h3><p>פעם אחת, דרך הגדרות הטלפון. משם CarPlay או Android Auto מופיעים על המסך.</p></li></ol></div></section>
 <section id="fit"><div class="wrap"><h2>איך תשמעו את זה ברכב?</h2><p class="lead">זו השאלה שהכי כדאי לבדוק לפני שקונים. סמנו מה יש ברדיו שלכם.</p><div class="split" style="margin-top:28px"><form class="fit">
 ${[['bt', 'יש ברדיו Bluetooth למוזיקה?'], ['aux', 'יש כניסת AUX (שקע אוזניות)?']].map(([k, q]) => `<fieldset><legend>${q}</legend><div class="row">${[['y', 'יש'], ['n', 'אין'], ['u', 'לא יודעים']].map(([v, t]) => `<label class="pick"><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join('')}</div></fieldset>`).join('')}</form>
@@ -111,6 +114,7 @@ ${[['bt', 'יש ברדיו Bluetooth למוזיקה?'], ['aux', 'יש כניסת
 <section id="faq"><div class="wrap split"><h2>שאלות נפוצות</h2><div>${faq.map(([q, a]) => `<details><summary>${q}</summary><div>${a}</div></details>`).join('')}</div></div></section>`
 });
 
+rmSync(join(out, 'p'), { recursive: true, force: true });
 for (const p of products) page({
   path: `p/${p.id}/`, title: `${p.name} | Dashli`, desc: `${p.kind}. ${p.short}`,
   ld: buyable(p) ? { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.about, ...(p.images.length ? { image: p.images.map(i => store.siteUrl + i) } : {}), offers: (p.variants || [null]).map(v => ({ '@type': 'Offer', priceCurrency: 'ILS', price: priceOf(p, v), availability: 'https://schema.org/InStock', url: `${store.siteUrl}p/${p.id}/` })) } : null,
