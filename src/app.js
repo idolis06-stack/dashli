@@ -233,7 +233,7 @@ const render = () => {
     foot.innerHTML = '<button class="btn full" type="button">סגירה</button>'; foot.firstChild.onclick = () => dlg.close(); return;
   }
   if (!cart.length) {
-    body.innerHTML = `<div class="none"><span class="orb">${S.icons.cart}</span><h3>הסל עוד ריק</h3><p>${S.open ? 'מה שתוסיפו יחכה לכם כאן.' : 'החנות נפתחת להזמנות בקרוב. בינתיים אפשר להכיר את המוצרים.'}</p></div><ul class="picks">${Object.entries(S.products).filter(([, p]) => !p.sold && p.from).slice(0, 3).map(([id, p]) => `<li><a href="${S.root}p/${id}/"><img src="${S.root}media/${p.pics['']}.webp" alt="" width="68" height="68"><b>${esc(p.name)}</b><span>${p.from}</span></a></li>`).join('')}</ul>`;
+    body.innerHTML = `<div class="none"><span class="orb">${S.icons.cart}</span><h3>הסל עוד ריק</h3><p>${S.open ? 'מה שתוסיפו יחכה לכם כאן.' : 'החנות נפתחת להזמנות בקרוב. כשתוסיפו מוצר, הוא יחכה לכם כאן.'}</p></div>`;
     foot.innerHTML = '<button class="btn full" type="button">להמשיך לגלוש</button>'; foot.firstChild.onclick = () => dlg.close(); return;
   }
   if (step === 'cart') {

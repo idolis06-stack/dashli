@@ -61,7 +61,7 @@ const mail = store.email ? `<a href="mailto:${store.email}">${store.email}</a>` 
 const assets = { 'style.css': readFileSync('src/style.css', 'utf8'), 'app.js': readFileSync('src/app.js', 'utf8') };
 assets['data.js'] = 'window.SHOP=' + JSON.stringify({
   name: store.name, open: store.ordersOpen, icons: Object.fromEntries(['cart', 'trash', 'shield', 'back'].map(k => [k, icon(k)])), scene: { desk: SCENE.desk, phone: SCENE.phone }, email: store.email, paypalClientId: store.paypalClientId, paypalMe: store.paypalMe, gaId: store.gaId,
-  products: Object.fromEntries(products.map(p => [p.id, { name: p.name, from: priceText(p), sold: !!p.soldOut, buyable: buyable(p), pics: { '': p.images[0], ...p.variantImages }, price: p.price, variants: p.variants, ship: p.ship }]))
+  products: Object.fromEntries(products.map(p => [p.id, { name: p.name, buyable: buyable(p), pics: { '': p.images[0], ...p.variantImages }, price: p.price, variants: p.variants, ship: p.ship }]))
 }).replace(/</g, '\\u003c') + ';';
 const hash = createHash('sha256').update(Object.values(assets).join('')).digest('hex').slice(0, 8);
 
