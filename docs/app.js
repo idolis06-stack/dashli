@@ -86,7 +86,7 @@ if (scene) {
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 if (!still) {
   // רק מה שמתחת לקצה המסך בטעינה, כדי ששום דבר שכבר נראה לא ייעלם
-  const items = $$('main h2:not(.stick h2), .card, .steps figure, .bento figure, .story figure, .story p, .night p, .compare table, .box details, .trust li, .specs tr, .inbox li').filter(el => el.getBoundingClientRect().top > innerHeight);
+  const items = $$('main h2:not(.stick h2), .card, .steps figure, .bento figure, .story figure, .rev figure, .rev li, .story p, .night p, .compare table, .box details, .trust li, .specs tr, .inbox li').filter(el => el.getBoundingClientRect().top > innerHeight);
   const io = new IntersectionObserver(es => {
     es.filter(e => e.isIntersecting).forEach((e, i) => { e.target.style.setProperty('--d', Math.min(i, 5) * 70 + 'ms'); e.target.classList.replace('rv', 'in'); io.unobserve(e.target); });
   }, { rootMargin: '0px 3000px -7% 3000px' });
@@ -143,7 +143,7 @@ if (pdp) {
   const id = pdp.dataset.product, line = () => ({ id, v: $('[name=v]:checked', pdp)?.value, q: 1 });
   ev('view_item', { items: [{ item_id: id, item_name: S.products[id].name }] });
   const pic = src => { const m = $('[data-main]'); if (m.getAttribute('src') !== src) { m.src = src; if (!still) m.animate([{ opacity: 0, transform: 'scale(1.03)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }); } $$('[data-img]').forEach(x => x.setAttribute('aria-current', x.dataset.img === src)); };
-  $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => { $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); pulse(x); }); pic(r.dataset.pic); }));
+  $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => { $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); pulse(x); }); pic(r.dataset.pic); const how = $('.how', pdp); if (how) how.hidden = r.value !== 'cam'; }));
   $$('[data-img]').forEach(b => b.addEventListener('click', () => pic(b.dataset.img)));
   $$('[data-add]').forEach(b => b.addEventListener('click', () => {
     const l = line(), same = cart.find(x => x.id === l.id && x.v === l.v);
