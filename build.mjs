@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { home, product, icon, logo } from './src/templates.mjs';
+import { home, product, icon, logo, favicon } from './src/templates.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const store = JSON.parse(readFileSync(arg('store', 'data/store.json')));
@@ -119,7 +119,7 @@ page({
 rmSync(join(out, 'fonts'), { recursive: true, force: true });
 cpSync('src/fonts', join(out, 'fonts'), { recursive: true });
 for (const [f, s] of Object.entries(assets)) writeFileSync(join(out, f), s);
-writeFileSync(join(out, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0B1220"/><rect x="4" y="9" width="24" height="12" rx="3" fill="#1E6BFF"/><path d="M10 25h12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>');
+writeFileSync(join(out, 'favicon.svg'), favicon);
 rmSync(join(out, 'media'), { recursive: true, force: true });
 cpSync(media, join(out, 'media'), { recursive: true });
 writeFileSync(join(out, '.nojekyll'), '');
