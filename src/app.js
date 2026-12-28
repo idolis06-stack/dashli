@@ -10,7 +10,7 @@ const write = (k, v) => { try { localStorage.setItem('dashli-' + k, JSON.stringi
 /* ---- מדידה: כל שלב במשפך. לא נשלחים פרטים אישיים ---- */
 window.dataLayer = window.dataLayer || [];
 function gtag() { dataLayer.push(arguments); }
-if (S.gaId) {
+if (S.gaId && !/^(localhost|127\.)/.test(location.hostname)) { // בדיקות מקומיות לא נספרות
   gtag('js', new Date()); gtag('config', S.gaId);
   document.head.append(Object.assign(document.createElement('script'), { async: true, src: 'https://www.googletagmanager.com/gtag/js?id=' + S.gaId }));
 }
@@ -22,9 +22,26 @@ const onVisible = () => { if (!seen && document.visibilityState === 'visible' &&
 onVisible(); document.addEventListener('visibilitychange', onVisible); document.addEventListener('prerenderingchange', onVisible);
 [5, 15, 30, 60].forEach(s => setTimeout(() => document.visibilityState === 'visible' && ev('time_on_page', { seconds: s }), s * 1000));
 const depth = new Set();
-addEventListener('scroll', () => { const h = document.documentElement, pc = (scrollY + innerHeight) / h.scrollHeight * 100; [25, 50, 75].forEach(t => { if (pc >= t && !depth.has(t)) { depth.add(t); ev('scroll_depth', { percent: t }); } }); }, { passive: true });
+addEventListener('scroll', () => { const h = document.documentElement, pc = (scrollY + innerHeight) / h.scrollHeight * 100; [25, 50, 75, 90].forEach(t => { if (pc >= t && !depth.has(t)) { depth.add(t); ev('scroll_depth', { percent: t }); } }); }, { passive: true });
 const params = new URLSearchParams(location.search), utm = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].filter(k => params.has(k)).map(k => `${k}=${params.get(k)}`).join(' ');
 if (utm) write('source', utm);
+// אילו אזורים בדף באמת נראו: לפחות שנייה על המסך, פעם אחת לכל אזור
+{
+  const timers = new Map(), nameOfSection = el => el.id || el.classList[0];
+  const io = new IntersectionObserver(es => es.forEach(({ target: t, isIntersecting }) => {
+    clearTimeout(timers.get(t));
+    if (isIntersecting) timers.set(t, setTimeout(() => { if (document.visibilityState !== 'visible') return; io.unobserve(t); ev('section_view', { section: nameOfSection(t) }); }, 1000));
+  }), { rootMargin: '-35% 0px -35% 0px' }); // האזור הגיע למרכז המסך
+  $$('main section').forEach(el => io.observe(el));
+}
+// לחיצות. שם הקישור נלקח מהטקסט של האתר, לא ממה שהגולש מקליד
+document.addEventListener('click', e => {
+  const card = e.target.closest('.card'), link = e.target.closest('header nav a, footer a, .compare a, .how'), off = e.target.closest('.btn[aria-disabled]');
+  if (card) { const id = card.getAttribute('href').split('/').at(-2), p = S.products[id]; ev('select_item', { item_list_name: card.closest('.more') ? 'more' : 'home', items: [{ item_id: id, item_name: p?.name }] }); }
+  else if (link) ev('nav_click', { section: link.closest('header') ? 'header' : link.closest('footer') ? 'footer' : 'page', link_text: link.textContent.trim().slice(0, 60) });
+  else if (off) { const id = $('[data-product]').dataset.product; ev('buy_interest', { state: S.products[id].soldOut ? 'sold_out' : 'closed', items: [{ item_id: id, item_name: S.products[id].name, item_variant: $('[name=v]:checked')?.value }] }); }
+});
+$$('.faq details').forEach(d => d.addEventListener('toggle', () => { if (d.open) ev('faq_open', { question: $('summary', d).textContent.trim().slice(0, 90) }); }));
 
 /* ---- עמוד הבית ---- */
 $$('[data-ev]').forEach(b => b.addEventListener('click', () => ev(b.dataset.ev)));
@@ -141,10 +158,10 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 const pdp = $('[data-product]');
 if (pdp) {
   const id = pdp.dataset.product, line = () => ({ id, v: $('[name=v]:checked', pdp)?.value, q: 1 });
-  ev('view_item', { items: [{ item_id: id, item_name: S.products[id].name }] });
+  ev('view_item', { currency: 'ILS', value: priceOf(line()), items: [{ item_id: id, item_name: S.products[id].name, item_variant: line().v, price: priceOf(line()), quantity: 1 }] });
   const pic = src => { const m = $('[data-main]'); if (m.getAttribute('src') !== src) { m.src = src; if (!still) m.animate([{ opacity: 0, transform: 'scale(1.03)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }); } $$('[data-img]').forEach(x => x.setAttribute('aria-current', x.dataset.img === src)); };
-  $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => { $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); pulse(x); }); pic(r.dataset.pic); const how = $('.how', pdp); if (how) how.hidden = r.value !== 'cam'; }));
-  $$('[data-img]').forEach(b => b.addEventListener('click', () => pic(b.dataset.img)));
+  $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => { $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); pulse(x); }); pic(r.dataset.pic); const how = $('.how', pdp); if (how) how.hidden = r.value !== 'cam'; ev('select_variant', { items: [{ item_id: id, item_name: S.products[id].name, item_variant: r.value, price: priceOf(line()) }] }); }));
+  $$('[data-img]').forEach(b => b.addEventListener('click', () => { pic(b.dataset.img); ev('view_image', { items: [{ item_id: id, item_name: S.products[id].name }] }); }));
   $$('[data-add]').forEach(b => b.addEventListener('click', () => {
     const l = line(), same = cart.find(x => x.id === l.id && x.v === l.v);
     if (same) same.q = Math.min(10, same.q + 1); else cart.push(l);

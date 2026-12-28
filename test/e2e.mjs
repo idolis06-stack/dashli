@@ -89,6 +89,22 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   await p.waitForFunction(() => JSON.parse(localStorage['dashli-outbox']).length === 0);
   assert.equal(sent[0]['מזהה תשלום'], 'CAP1'); assert.equal(await p.locator('[data-count]').innerText(), '0');
 }
+// מדידה: האירועים נרשמים, ו-Google Analytics לא נטען בבדיקות מקומיות
+{
+  const ga = await serve(buildDemo(tmp + '/ga', { gaId: 'G-TEST000000', ordersOpen: false })), p = await open(390, 664), google = [];
+  p.on('request', r => /google/.test(r.url()) && google.push(r.url()));
+  const events = () => p.evaluate(() => dataLayer.filter(a => a[0] === 'event').map(a => [a[1], a[2]]));
+  const has = async (name, f = () => true) => { for (let i = 0; i < 30; i++) { if ((await events()).some(([n, d]) => n === name && f(d))) return; await p.waitForTimeout(100); } assert.fail('חסר אירוע: ' + name); };
+  await p.goto(ga.url); await has('page_visible');
+  await p.locator('#faq').scrollIntoViewIfNeeded(); await p.locator('#faq summary').first().click(); await has('faq_open', d => d.question.includes('מסך')); await has('scroll_depth', d => d.percent === 50); await has('section_view', d => d.section === 'faq');
+  await p.evaluate(() => { addEventListener('click', e => e.target.closest('a') && e.preventDefault()); });
+  await p.locator('#products .card').first().click(); await has('select_item', d => d.items[0].item_id && d.items[0].item_name);
+  await p.locator('footer a[href*="#terms"]').click(); await has('nav_click', d => d.section === 'footer' && d.link_text === 'תקנון');
+  await p.goto(ga.url + 'p/max/'); await has('view_item', d => d.value === 200 && d.currency === 'ILS');
+  await p.locator('[value=cam]').click(); await has('select_variant', d => d.items[0].item_variant === 'cam');
+  await p.locator('.buy .btn').click({ force: true }); await has('buy_interest', d => d.state === 'closed' && d.items[0].item_id === 'max');
+  assert.equal(await p.locator('dialog[open]').count(), 0); assert.deepEqual(google, []); ga.s.close();
+}
 assert.deepEqual(errors, []);
 await browser.close(); [live, me, sdk].forEach(x => x.s.close());
 console.log('הכול עבר');

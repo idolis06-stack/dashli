@@ -58,7 +58,7 @@ ${mark(3, 262, 124, '262 124')}${mark(1, 994, 292, '944 266')}${mark(2, 986, 168
 const BOX = [[/מתאם/, 'plug'], [/מגן/, 'shield'], [/כבל/, 'cable'], [/תושבת/, 'stand'], [/מדריך/, 'book'], [/מדבקה/, 'sticker'], [/מצלמ/, 'camera'], [/מסך/, 'screen']];
 export const product = (c, p, b) => {
   const first = p.variants?.[0], isMax = p.id === 'max', carScreen = p.category === 'car';
-  const button = extra => c.buyable(p) ? `<button class="btn${extra}" type="button" data-add>הוספה לסל</button>` : `<button class="btn${extra}" type="button" disabled>${p.soldOut ? 'אזל במלאי' : 'נפתח להזמנות בקרוב'}</button>`;
+  const button = extra => c.buyable(p) ? `<button class="btn${extra}" type="button" data-add>הוספה לסל</button>` : `<button class="btn${extra}" type="button" aria-disabled="true">${p.soldOut ? 'אזל במלאי' : 'נפתח להזמנות בקרוב'}</button>`;
   return `<div class="wrap pdp" data-product="${p.id}"><div class="gal"><div class="main">${img(b, p.images[0], `הדמיה: ${c.esc(p.name)}`, { eager: true }).replace('<img', '<img data-main')}<span class="tag">הדמיה</span></div>${p.images.length > 1 ? `<div class="thumbs">${p.images.map((s, i) => `<button type="button" data-img="${b}media/${s}.webp" aria-current="${!i}" aria-label="תמונה ${i + 1}">${img(b, s, '')}</button>`).join('')}</div>` : ''}</div>
 <div class="buy"><p class="kick">${c.esc(p.kind)}</p><h1>${c.esc(p.name)}</h1><p>${c.esc(p.about)}</p>${c.priced(p) ? `<div class="price" data-price>${c.nis(c.priceOf(p, first))}</div>` : ''}
 ${p.chips?.length ? `<ul class="chips">${p.chips.map(([i, t]) => `<li>${icon(i)}${c.esc(t)}</li>`).join('')}</ul>` : ''}

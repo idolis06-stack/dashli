@@ -26,4 +26,10 @@ node test/e2e.mjs     # בדיקת קנייה מלאה מול PayPal ו-FormSubm
 - `paypalMe`: קישור פשוט, כגיבוי.
 
 FormSubmit שולח מייל אישור בפעם הראשונה, וצריך ללחוץ בו לפני שהזמנות מגיעות. כל עוד החנות סגורה, העמודים מסומנים `noindex`.
-`gaId` מפעיל מדידה ב-Google Analytics.
+`gaId` מפעיל מדידה ב-Google Analytics (לא נשלחת בהרצה מקומית).
+
+## מה נמדד
+- כניסה: `load_state` ו-`page_visible` (האם הדף באמת נראה או רק נטען ברקע), `time_on_page`, `scroll_depth`, `section_view` (אזור שהגיע למרכז המסך לשנייה), `scene_step`.
+- לחיצות: `hero_cta`, `nav_click`, `filter`, `select_item`, `faq_open`, `view_image`, `select_variant`, `buy_interest` (לחיצה על כפתור קנייה סגור או "אזל").
+- קנייה: `view_item`, `add_to_cart`, `view_cart`, `begin_checkout`, `add_shipping_info`, `checkout_error`, `add_payment_info`, `purchase`.
+לא שולחים שם, טלפון, מייל או כתובת.
