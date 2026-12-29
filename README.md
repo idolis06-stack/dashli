@@ -17,6 +17,8 @@ node test/e2e.mjs     # בדיקת קנייה מלאה מול PayPal ו-FormSubm
 - כל התמונות ב-`media/` (webp). הבנייה נעצרת אם תמונה חסרה.
 - תמונות מוצר, עם Blender כמודול Python (`pip install bpy pillow numpy`):
   `node render/ui/shoot.cjs /tmp/ui`, אחר כך `python render/products.py /tmp/ui /tmp/out 1200 56`, ובסוף `python render/post.py /tmp/out media 1200`.
+- `images: []` מציג "תמונה בקרוב". עדיף על הדמיה שלא נראית כמו הדגם שנשלח. `imageAlts` מתאר כל תמונה.
+- תמונות השיתוף (וואטסאפ, אינסטגרם): `python render/share.py media` אחרי כל החלפת תמונה.
 - הפתיח בדף הבית מצייר פריימים לפי הגלילה: `media/desk/000.webp` והלאה למחשב, `media/phone/` לטלפון. הכמות והגודל ב-`data/scene.json`. עם `count: 0` מוצגת רק התמונה `desk-poster` או `phone-poster`.
 - בדיקה עם תמונות ותיקייה אחרות: `node build.mjs --media X --out Y` ואז `MEDIA=X DOCS=Y node test/e2e.mjs`.
 

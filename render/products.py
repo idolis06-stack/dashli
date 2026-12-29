@@ -1,7 +1,7 @@
 # הדמיות המוצר. הרצה: python render/products.py <תיקיית תוכן מסכים> <תיקיית יעד> [גודל] [דגימות] [שמות...]
 # צריך את החבילה bpy. יחידה אחת = 10 ס"מ. חזית המוצר פונה אל y-.
 import bpy, bmesh, sys, os, time
-from math import radians as R, sin, cos, pi
+from math import radians as R, sin, cos, pi, atan2
 from mathutils import Vector, Matrix, Euler
 UI, OUT = sys.argv[1], sys.argv[2]
 SIZE = int(sys.argv[3]) if len(sys.argv) > 3 else 500
@@ -11,7 +11,10 @@ ONLY = sys.argv[5:]
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
-    s.render.engine = 'CYCLES'; s.cycles.samples = SPP; s.cycles.use_denoising = True; s.cycles.max_bounces = 6
+    s.render.engine = 'CYCLES'
+    if os.environ.get('GPU'):
+        c = bpy.context.preferences.addons['cycles'].preferences; c.compute_device_type = os.environ['GPU']; c.get_devices(); s.cycles.device = 'GPU'
+    s.cycles.samples = SPP; s.cycles.use_denoising = True; s.cycles.max_bounces = 6
     s.render.resolution_x = s.render.resolution_y = SIZE; s.render.film_transparent = True
     s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'
     s.view_settings.view_transform = 'Standard'
@@ -147,19 +150,28 @@ def reverse_cam(at, rz=0, s=1):
     slab(.26, .26, .24, .05, plastic(), parent=e, pos=(0, 0, .2), bevel=.03); cyl(.1, .06, satin(), parent=e, pos=(0, -.14, .2), rot=(90, 0, 0)); cyl(.075, .03, glass(), parent=e, pos=(0, -.172, .2), rot=(90, 0, 0), bevel=.01)
     ball(.052, mat('lens', (.03, .02, .12), .03, coat=1), (0, -.165, .2), e)
     for i in range(8): a = i*pi/4; cyl(.011, .01, mat('led', (.9, .9, .8), .2), parent=e, pos=(.105*cos(a), -.124, .2+.105*sin(a)), rot=(90, 0, 0), bevel=0, n=16)
-    prism([(-.3, .33), (.3, .33), (.34, .42), (.22, .47), (-.22, .47), (-.34, .42)], .025, steel(), parent=e, pos=(0, .03, 0), bevel=.008)
-    for x in (-.155, .155): prism([(-.05, 0), (.05, 0), (.05, .25), (-.05, .25)], .02, steel(), parent=e, pos=(x, .03, .14), bevel=.006).rotation_euler = (0, 0, R(90))
-    tube([(0, .12, .2), (.05, .4, .06), (-.6, .5, .025), (-1.3, .7, .025), (-1.5, 1.6, .025)], .018, rubber(), e)
+    # תושבת שחורה: שתי זרועות בצידי המצלמה, גשר מעליה, ולוחית בצורת כנפיים
+    for x in (-.15, .15): box(.022, .13, .24, satin(), parent=e, pos=(x, .02, .27), bevel=.006); cyl(.035, .03, steel(), parent=e, pos=(x*1.09, .02, .22), rot=(0, 90, 0), bevel=.006)
+    box(.32, .13, .022, satin(), parent=e, pos=(0, .02, .39), bevel=.006); cyl(.045, .05, satin(), parent=e, pos=(0, .02, .42))
+    prism([(-.46, -.075), (-.36, -.095), (-.1, -.045), (.1, -.045), (.36, -.095), (.46, -.075), (.46, .075), (.36, .095), (.1, .045), (-.1, .045), (-.36, .095), (-.46, .075)], .022, satin(), axis='z', parent=e, pos=(0, .02, .455), bevel=.006)
+    tube([(0, .12, .2), (.05, .4, .12), (-.6, .5, .1), (-1.3, .7, .1), (-1.5, 1.6, .1)], .018, rubber(), e)
 def P_maxcam():
-    P_max('max-home.png', (-1.5, -8.9, 2.3), (.2, -.3, .5), 97); reverse_cam((.72, -1.9, .0), -10, 1.0)
+    P_max('max-home.png', (-1.5, -8.9, 2.3), (.2, -.3, .5), 97); reverse_cam((.72, -1.9, -.08), -10, 1.0)
 def arm(foot, joint):
     """כרית הצמדה עגולה על המשטח וזרוע עד גב המסך"""
     x, y = foot; cyl(.36, .06, rubber(), parent=None, pos=(x, y, .03)); cyl(.31, .12, plastic(), r2=.2, pos=(x, y, .11), bevel=.02)
     cyl(.13, .2, satin(), pos=(x, y, .22)); tube([(x, y, .26), (x, y-.02, .42), tuple(joint)], .075, plastic()); ball(.13, satin(), (x, y, .32)); ball(.12, satin(), joint)
-def P_one(ui='one-home.png', rz=14, foot=(-.32, .62), cam=(-1.5, -8.6, 2.0), at=(-.02, .1, .72), lens=146):
-    display(1.84, 1.12, .15, 1.62, .911, .09, ui, (0, 0, .88), (-8, 0, rz)); arm(foot, (-.05 if rz > 0 else .05, .2, .82)); studio(cam, at, lens)
-def P_one2(): P_one('one-nav.png', -24, (.36, .62), (1.7, -8.5, 1.9), (.02, .1, .72), 146)
-def P_onecam(): P_one(cam=(-1.5, -8.9, 2.3), at=(.14, -.1, .62), lens=118); reverse_cam((.78, -.95, .0), -10, .9)
+def suction_arm(foot, joint):
+    """תושבת ואקום עם זרוע נשלפת ותפס, כמו בקופסה של הדגם"""
+    x, y = foot; cyl(.38, .05, rubber(), pos=(x, y, .025)); cyl(.35, .13, plastic(), r2=.25, pos=(x, y, .11), bevel=.02); box(.2, .3, .05, satin(), pos=(x, y+.3, .12), bevel=.015)
+    a, b = Vector((x, y, .3)), Vector(joint); d = b-a; q = d.to_track_quat('Z', 'Y')
+    box(.2, .26, .2, plastic(), pos=(x, y, .24), bevel=.03)
+    for r, t, l in ((.105, .32, .62), (.08, .72, .56)): o = cyl(r, d.length*l, plastic() if r > .1 else satin(), pos=a+d*t); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q
+    cyl(.15, .34, plastic(), pos=(x, y, .3), rot=(0, 90, 0)); cyl(.11, .12, satin(), pos=(x-.22, y, .3), rot=(0, 90, 0)); ball(.12, satin(), joint)
+def P_one(ui='one-home.png', rz=14, foot=(-.42, .72), cam=(-1.5, -8.6, 2.0), at=(-.02, .1, .82), lens=122):
+    display(1.84, 1.12, .15, 1.62, .911, .09, ui, (0, 0, 1.08), (-8, 0, rz)); suction_arm(foot, (-.05 if rz > 0 else .05, .2, 1.02)); studio(cam, at, lens)
+def P_one2(): P_one('one-nav.png', -34, (.5, .8), (2.4, -8.3, 1.9), (.02, .1, .82), 122)
+def P_onecam(): P_one(cam=(-1.5, -8.9, 2.3), at=(.14, -.1, .74), lens=112); reverse_cam((.78, -.95, -.072), -10, .9)
 def P_turn(land=False):
     if land: display(2.0, 1.29, .13, 1.76, 1.1, .1, 'one-nav.png', (0, 0, 1.0), (-8, 0, -16))
     else: display(1.29, 2.0, .13, 1.1, 1.76, .1, 'turn-nav.png', (0, 0, 1.16), (-8, 0, -16))
@@ -184,53 +196,61 @@ def P_moto7():
     prism(visor, .46, rubber(), parent=e, pos=(0, -.1, 0), bevel=.012)
     handlebar(.5); studio((-1.4, -8.9, 2.1), (0, .1, 1.08), 122, floor=False)
 def P_adapter():
-    # מתאם קטן שנכנס ישר לשקע, ולידו מתאם ל-Type-C
-    e = empty((-.42, .1, .13), (0, 0, 28)); slab(.62, .62, .24, .09, satin(), parent=e, axis='z', bevel=.035, seg=6)
-    slab(.44, .44, .012, .08, pad_rubber(), parent=e, axis='z', pos=(0, 0, .122), bevel=.004)
-    box(.42, .27, .105, chrome(), bevel=.006, parent=e, pos=(-.5, 0, 0))
-    for y in (-.065, .065): box(.07, .06, .004, mat('hole', (.004, .004, .004), .9), bevel=0, parent=e, pos=(-.55, y, .0535))
-    c = empty((.56, -.34, .13), (0, 0, -24)); slab(.62, .38, .24, .05, satin(), parent=c, axis='z', bevel=.03, seg=5)
-    slab(.2, .2, .075, .03, chrome(), parent=c, axis='z', pos=(.39, 0, 0), bevel=.01); box(.02, .28, .115, mat('hole', (.004, .004, .004), .9), bevel=0, parent=c, pos=(-.305, 0, 0))
-    studio((-1.0, -5.2, 3.3), (0, -.02, .06), 80)
+    # כפתור עגול ושחור עם תקע USB-A מאחור, ולידו המתאם הקטן ל-Type-C
+    e = empty((-.2, 0, .3), (0, 0, -66)); hole = mat('hole', (.004, .004, .004), .9)
+    cyl(.3, .15, satin(), parent=e, rot=(90, 0, 0), bevel=.045, n=96); cyl(.262, .02, plastic(), parent=e, pos=(0, -.075, 0), rot=(90, 0, 0), bevel=.008, n=96); cyl(.285, .012, mat('ring', (.12, .12, .13), .25, .9), parent=e, pos=(0, -.068, 0), rot=(90, 0, 0), bevel=.004, n=96)
+    box(.12, .2, .045, chrome(), parent=e, pos=(0, .17, 0), bevel=.005)
+    c = empty((.42, -.12, 0), (0, 0, -24)); box(.17, .11, .27, satin(), parent=c, pos=(0, 0, .135), bevel=.014); slab(.085, .032, .07, .015, chrome(), axis='z', parent=c, pos=(0, 0, .3), bevel=.004); slab(.06, .012, .004, .005, hole, axis='z', parent=c, pos=(0, 0, .336), bevel=0)
+    studio((-.7, -5.0, 1.75), (.08, 0, .24), 158)
+def rod(a, b, w, h, m, bevel=.03):
+    """קורה מלבנית בין שתי נקודות במישור xz"""
+    a, b = Vector(a), Vector(b); d = b-a; o = box(d.length, w, h, m, pos=(a+b)/2, bevel=bevel); o.rotation_euler = (0, -atan2(d.z, d.x), 0); return o
 def P_headrest():
-    leather = mat('leather', (.30, .31, .33), .55, bump=.5, scale=60)
-    h = slab(2.5, 1.7, .95, .5, leather, pos=(0, .95, 1.75), bevel=.3, seg=10)
-    slab(6.5, 3, 1.3, .7, leather, pos=(0, 1.0, -1.32), bevel=.4, seg=10)
-    for x in (-.55, .55): cyl(.055, 1.3, chrome(), pos=(x, .95, .5), bevel=0)
-    box(1.34, .1, .12, satin(), pos=(0, .86, .74)); 
-    for x in (-.55, .55): cyl(.12, .16, satin(), pos=(x, .92, .74))
-    tube([(0, .8, .74), (0, .3, .85), (0, .1, 1.3)], .08, plastic()); ball(.13, satin(), (0, .12, 1.35))
-    e = display(1.84, 1.2, .08, 1.7, 1.06, .09, 'one-home.png', (0, -.12, 1.5), (-4, 0, 0), strength=.95)
-    box(.34, .1, .3, plastic(), parent=e, pos=(0, .1, 0))
-    for x in (-1, 1): prism([(0, -.2), (.1, -.2), (.1, .2), (0, .2)], .2, plastic(), parent=e, pos=(x*.88-(.05), -.02, 0), bevel=.03); box(.9, .05, .12, plastic(), parent=e, pos=(x*.48, .08, 0))
-    studio((-2.2, -9.4, 2.2), (0, .3, 1.42), 108, floor=False)
+    # התושבת עצמה: מוט עם שני תפסים למוטות של משענת הראש, זרוע מתקפלת, ומחזיק מתכוונן
+    pin = lambda x, y, z, r=.1, d=.3: cyl(r, d, satin(), pos=(x, y, z), rot=(90, 0, 0))
+    rod((-.78, 0, .2), (.78, 0, .2), .17, .17, plastic()); rod((-.34, 0, .2), (.34, 0, .2), .23, .23, satin())
+    for s in (-1, 1):
+        g = prism([(.16*cos(R(t)), .16*sin(R(t))) for t in range(50, 311, 13)] + [(.095*cos(R(t)), .095*sin(R(t))) for t in range(310, 49, -13)], .2, rubber(), axis='z', pos=(s*.93, 0, .2), bevel=.01); g.rotation_euler = (0, 0, 0 if s < 0 else pi)
+        cyl(.05, .12, satin(), pos=(s*.72, 0, .33)); cyl(.085, .05, plastic(), pos=(s*.72, 0, .4))
+    pin(.3, -.08, .3, .13, .36); rod((.3, -.12, .32), (-.42, -.12, .82), .13, .2, plastic()); pin(-.42, -.12, .82, .13, .36)
+    rod((-.42, -.2, .84), (.22, -.2, 1.42), .13, .19, satin()); pin(.22, -.2, 1.42, .12, .3)
+    cyl(.07, .24, satin(), pos=(.22, -.2, 1.55)); ball(.12, satin(), (.22, -.2, 1.68)); cyl(.17, .1, plastic(), pos=(.22, -.27, 1.72), rot=(70, 0, 0))
+    e = empty((.22, -.42, 1.9), (-12, 0, 0)); slab(1.5, .46, .1, .05, plastic(), parent=e, bevel=.025); slab(1.2, .3, .02, .03, rubber(), parent=e, pos=(0, -.055, 0), bevel=.006)
+    for s in (-1, 1):
+        slab(.17, .74, .13, .05, satin(), parent=e, pos=(s*.8, 0, 0), bevel=.025)
+        for z in (-.3, .3): box(.15, .22, .13, plastic(), parent=e, pos=(s*.8, -.13, z), bevel=.025); box(.06, .07, .14, plastic(), parent=e, pos=(s*.74, -.25, z), bevel=.02)
+        slab(.05, .3, .01, .02, mat('hole', (.004, .004, .004), .9), parent=e, pos=(s*.8, -.068, 0), bevel=0)
+    studio((-3.0, -8.4, 3.0), (.04, -.1, 1.12), 106); bpy.data.objects['Plane'].location.z = .1
 def digits(txt, size, m, parent, pos):
     c = bpy.data.curves.new('d', 'FONT'); c.body = txt; c.size = size; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.extrude = .0005
     o = bpy.data.objects.new('d', c); bpy.context.collection.objects.link(o); c.materials.append(m); o.parent = parent; o.location = pos; o.rotation_euler = (R(90), 0, 0)
-def P_inflator():
-    e = empty((0, 0, .8), (0, 0, 16)); slab(.62, 1.56, .5, .12, satin(), parent=e, bevel=.07, seg=6); slab(.5, 1.3, .02, .07, glass(), parent=e, pos=(0, -.252, .06), bevel=.006)
-    w = mat('disp', (1, 1, 1), .4, emit=(.75, .9, 1, 1.6)); digits('2.5', .24, w, e, (0, -.268, .4)); digits('BAR', .07, w, e, (0, -.268, .24))
-    btn = mat('btn', (.05, .055, .06), .35); 
-    for x, z in ((0, -.05), (0, -.4), (-.14, -.225), (.14, -.225)): cyl(.062, .02, btn, parent=e, pos=(x, -.268, z), rot=(90, 0, 0), bevel=.006)
-    cyl(.05, .02, mat('btnb', (.02, .2, .9), .3, emit=(.05, .3, 1, .8)), parent=e, pos=(0, -.27, -.225), rot=(90, 0, 0), bevel=.006)
-    tube([(.12, 0, .76), (.14, 0, 1.0), (.5, 0, 1.08), (.72, -.02, .7), (.66, -.05, .1), (.62, -.1, -.45)], .042, rubber(), e)
-    cyl(.05, .22, chrome(), parent=e, pos=(.615, -.11, -.55), rot=(8, 0, 0)); cyl(.065, .1, satin(), parent=e, pos=(.6, -.13, -.68), rot=(8, 0, 0))
-    studio((-1.3, -8.2, 2.3), (.12, 0, .86), 128)
 def P_starter():
-    e = empty((0, 0, .5), (0, 0, 14)); slab(1.7, .92, .42, .14, satin(), parent=e, bevel=.08, seg=6); slab(1.5, .3, .02, .06, glass(), parent=e, pos=(0, -.212, .2), bevel=.006)
-    w = mat('disp', (1, 1, 1), .4, emit=(.75, .9, 1, 1.5))
-    for i in range(4): slab(.09, .04, .008, .012, w, parent=e, pos=(-.55+i*.13, -.226, .2), bevel=0)
-    slab(.34, .16, .02, .03, mat('port', (.06, .06, .065), .5), parent=e, pos=(.52, -.214, -.2), bevel=.006)
-    for col, x, nm in (((.62, .02, .015), -.42, 'red'), ((.02, .02, .022), .42, 'blk')):
-        m = mat(nm, col, .38); base = empty((x+(-.55 if x < 0 else .3), -.95, .1), (0, 0, 18 if x < 0 else -24))
+    # מכשיר עומד עם מסך גדול, כפתורים, צינור ניפוח בצד ומצברי התנעה מחוברים בכבל
+    e = empty((0, 0, 1.0), (0, 0, 14)); w, h = .5, 1.0; orange = mat('orange', (.85, .16, .015), .4)
+    prism([(-w+.13, -h), (w-.13, -h), (w, -h+.17), (w, h-.17), (w-.13, h), (-w+.13, h), (-w, h-.17), (-w, -h+.17)], .5, plastic(), parent=e, bevel=.06, seg=5)
+    slab(.8, 1.84, .06, .12, satin(), parent=e, pos=(0, -.245, 0), bevel=.025); slab(.64, .74, .02, .05, glass(), parent=e, pos=(0, -.28, .44), bevel=.006)
+    w1 = mat('disp', (1, 1, 1), .4, emit=(.85, .95, 1, 1.6)); g = mat('dispg', (.1, .9, .3), .4, emit=(.08, .85, .25, 1.4))
+    digits('36.0', .25, w1, e, (0, -.294, .5)); digits('PSI', .075, g, e, (0, -.294, .34)); digits('READY', .1, g, e, (0, -.294, .21))
+    for i in range(5): slab(.05, .035, .006, .01, g, parent=e, pos=(-.2+i*.1, -.293, .72), bevel=0)
+    slab(.56, .26, .012, .04, orange, parent=e, pos=(0, -.276, -.11), bevel=.004); slab(.545, .245, .014, .036, satin(), parent=e, pos=(0, -.2775, -.11), bevel=.003)
+    btn = mat('btn', (.05, .055, .06), .35); cyl(.075, .02, btn, parent=e, pos=(0, -.288, -.11), rot=(90, 0, 0), bevel=.006)
+    for x in (-.19, .19):
+        for z in (-.05, -.17): slab(.09, .045, .012, .02, btn, parent=e, pos=(x, -.288, z), bevel=.003)
+    for i in range(5): box(.012, .26, .04, mat('hole', (.004, .004, .004), .9), parent=e, pos=(.499, 0, -.45+i*.09), bevel=0)
+    # צינור הניפוח
+    cyl(.075, .2, orange, parent=e, pos=(.3, .05, 1.06)); tube([(.3, .05, 1.14), (.36, .05, 1.4), (.72, .05, 1.42), (.88, .02, 1.0), (.86, 0, .3), (.84, -.02, -.5)], .045, rubber(), e)
+    cyl(.055, .2, chrome(), parent=e, pos=(.84, -.02, -.6)); cyl(.075, .1, satin(), parent=e, pos=(.84, -.02, -.72))
+    # תנינים על המשטח, משמאל
+    for col, (x, y), rz, nm in (((.62, .02, .015), (-.98, -.62), 20, 'red'), ((.02, .02, .022), (-1.12, .1), 8, 'blk')):
+        m = mat(nm, col, .38); base = empty((x, y, .12), (0, 0, rz+180))
         for s in (1, -1):
             prism([(-.42, .02), (-.1, .1), (.28, .06), (.32, .0), (.0, -.02), (-.42, -.02)], .17, m, parent=base, pos=(0, 0, .02), bevel=.018).scale = (1, 1, s)
             prism([(.24, .0), (.42, .035), (.42, .0)], .13, mat('copper', (.75, .36, .16), .25, 1), parent=base, pos=(0, 0, .025*s), bevel=.004).scale = (1, 1, s)
-        cyl(.05, .19, chrome(), parent=base, pos=(-.02, 0, .02), rot=(90, 0, 0))
-        tube([tuple(base.matrix_basis @ Vector((-.42, 0, 0))), (x*1.9-.35, -.62, .05), (x*2.2, -.1, .1), (x*1.5+.02, .02, .42), (x*1.2, 0, .5)], .045, m)
-    studio((-1.1, -8.4, 3.0), (-.04, -.3, .4), 97)
+        cyl(.05, .19, chrome(), parent=base, pos=(-.02, 0, .02), rot=(90, 0, 0)); bpy.context.view_layer.update()
+        a = base.matrix_basis @ Vector((-.42, 0, 0)); tube([tuple(a), (a.x+.12, a.y+.1, .06), (-.45, .3, .06), (-.3, .42, .2), (-.2, .28, .3)], .042, m)
+    studio((-1.2, -8.8, 3.0), (-.16, -.1, 1.0), 92)
 
-JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'max-phone': P_maxphone, 'one-1': P_one, 'one-2': P_one2, 'one-cam': P_onecam, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-5': P_moto5, 'moto-7': P_moto7, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'inflator-1': P_inflator, 'starter-1': P_starter}
+JOBS = {'max-1': P_max, 'max-2': P_max2, 'max-cam': P_maxcam, 'max-phone': P_maxphone, 'one-1': P_one, 'one-2': P_one2, 'one-cam': P_onecam, 'turn-1': P_turn, 'turn-2': lambda: P_turn(True), 'moto-5': P_moto5, 'moto-7': P_moto7, 'adapter-1': P_adapter, 'headrest-1': P_headrest, 'starter-1': P_starter}
 for n, f in JOBS.items():
     if ONLY and n not in ONLY: continue
     t = time.time(); s = reset(); f(); s.render.filepath = os.path.join(OUT, n + '.png'); bpy.ops.render.render(write_still=True); print('DONE', n, round(time.time()-t, 1), flush=True)

@@ -4,8 +4,11 @@ const S = window.SHOP; S.root = document.currentScript.src.replace(/app\.js.*$/,
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const nis = n => '₪' + n.toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const read = (k, d) => { try { return JSON.parse(localStorage.getItem('dashli-' + k)) ?? d; } catch { return d; } };
-const write = (k, v) => { try { localStorage.setItem('dashli-' + k, JSON.stringify(v)); } catch {} };
+// ערך פגום, או מסוג אחר מברירת המחדל, מוחלף בברירת המחדל
+const read = (k, d) => { if (k in memo) return memo[k]; try { const v = JSON.parse(localStorage.getItem('dashli-' + k)) ?? d; return typeof v === typeof d && Array.isArray(v) === Array.isArray(d) ? v : d; } catch { return d; } };
+const memo = {}; // כשהדפדפן חוסם אחסון, הנתונים נשמרים בזיכרון עד סוף הביקור
+const write = (k, v) => { try { localStorage.setItem('dashli-' + k, JSON.stringify(v)); delete memo[k]; } catch { memo[k] = v; } };
+const session = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} }, del: k => { try { sessionStorage.removeItem(k); } catch {} } };
 
 /* ---- מדידה: כל שלב במשפך. לא נשלחים פרטים אישיים ---- */
 window.dataLayer = window.dataLayer || [];
@@ -20,7 +23,7 @@ ev('load_state', { state: loadedAs });
 let seen = false;
 const onVisible = () => { if (!seen && document.visibilityState === 'visible' && !document.prerendering) { seen = true; ev('page_visible', { was: loadedAs, after_ms: Math.round(performance.now()) }); } };
 onVisible(); document.addEventListener('visibilitychange', onVisible); document.addEventListener('prerenderingchange', onVisible);
-[5, 15, 30, 60].forEach(s => setTimeout(() => document.visibilityState === 'visible' && ev('time_on_page', { seconds: s }), s * 1000));
+{ let s = 0; const t = setInterval(() => { if (document.visibilityState !== 'visible') return; s++; if ([5, 15, 30, 60].includes(s)) ev('time_on_page', { seconds: s }); if (s > 59) clearInterval(t); }, 1000); } // רק שניות שבהן הדף גלוי
 const depth = new Set();
 addEventListener('scroll', () => { const h = document.documentElement, pc = (scrollY + innerHeight) / h.scrollHeight * 100; [25, 50, 75, 90].forEach(t => { if (pc >= t && !depth.has(t)) { depth.add(t); ev('scroll_depth', { percent: t }); } }); }, { passive: true });
 const params = new URLSearchParams(location.search), utm = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].filter(k => params.has(k)).map(k => `${k}=${params.get(k)}`).join(' ');
@@ -52,8 +55,8 @@ const filter = id => {
   const row = $('#products .cards'); if (row) row.scrollLeft = 0;
 };
 $$('[data-filter]').forEach(b => b.addEventListener('click', () => { filter(b.dataset.filter); ev('filter', { category: b.dataset.filter || 'all' }); }));
-$$('[data-goto]').forEach(a => a.addEventListener('click', () => { if ($('[data-filter]')) filter(a.dataset.goto); else sessionStorage.setItem('dashli-cat', a.dataset.goto); }));
-if ($('[data-filter]') && sessionStorage.getItem('dashli-cat')) { filter(sessionStorage.getItem('dashli-cat')); sessionStorage.removeItem('dashli-cat'); }
+$$('[data-goto]').forEach(a => a.addEventListener('click', () => { if ($('[data-filter]')) filter(a.dataset.goto); else session.set('dashli-cat', a.dataset.goto); }));
+if ($('[data-filter]') && session.get('dashli-cat')) { filter(session.get('dashli-cat')); session.del('dashli-cat'); }
 
 /* ---- פתיח תלת מימד: פריימים שמתקדמים עם הגלילה.
    התמונה הראשונה מוצגת מיד. בלי פריימים, בחיבור איטי או בהעדפת פחות תנועה, נשארת תמונה אחת ודף רגיל ---- */
@@ -62,7 +65,9 @@ if (scene) {
   const narrow = matchMedia('(max-width:900px) and (orientation:portrait)'), net = navigator.connection;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches || net?.saveData || /2g|3g/.test(net?.effectiveType || '');
   let set = S.scene[narrow.matches ? 'phone' : 'desk'];
-  if (calm || !set.count) scene.classList.add('flat');
+  // תמונה אחת עם הכותרת הראשונה
+  const flat = () => { scene.classList.add('flat'); scene.dataset.step = '1'; scene.removeAttribute('data-late'); };
+  if (calm || !set.count) flat();
   else {
     const canvas = $('canvas', scene), g = canvas.getContext('2d'); let frames = [];
     canvas.width = set.width; canvas.height = set.height;
@@ -80,17 +85,20 @@ if (scene) {
     };
     const kick = () => { raf ||= requestAnimationFrame(paint); };
     const track = () => {
+      if (scene.classList.contains('flat')) return;
       const r = scene.getBoundingClientRect(), stick = $('.stick', scene), top = parseFloat(getComputedStyle(stick).top) || 0, p = Math.min(1, Math.max(0, (top - r.top) / (scene.offsetHeight - stick.offsetHeight)));
       goal = p * (set.count - 1); const st = p < .16 ? '1' : p < .345 ? '2' : '3'; // המסך עובר לרוורס ב-35% מהסצנה
       scene.toggleAttribute('data-late', p > .5);
       if (scene.dataset.step !== st) { scene.dataset.step = st; if (st !== '1') ev('scene_step', { step: +st }); }
       kick();
     };
-    const load = async () => { // קודם כל פריים שמיני, אחר כך ממלאים את הרווחים
-      const order = [8, 4, 2, 1].flatMap((s, k, a) => Array.from({ length: Math.ceil(set.count / s) }, (_, i) => i * s).filter(i => !k || i % a[k - 1]));
+    const scrolled = scrollY > 0 ? Promise.resolve() : new Promise(go => addEventListener('scroll', go, { passive: true, once: true }));
+    const load = async () => { // קודם כל פריים שמיני. את הרווחים ממלאים רק כשמתחילים לגלול, כדי לא להוריד הכול למי שלא גלל
+      const steps = [8, 4, 2, 1].map((s, k, a) => Array.from({ length: Math.ceil(set.count / s) }, (_, i) => i * s).filter(i => !k || i % a[k - 1])), order = steps.shift(), rest = steps.flat();
       let failed = 0; const mine = set, own = frames; // אם הרוחב השתנה באמצע, הטעינה הזאת נעצרת
-      const worker = async () => { for (let i; mine === set && (i = order.shift()) !== undefined;) { try { const im = new Image(); im.src = `${S.root}${mine.path}${String(i).padStart(3, '0')}.webp`; await im.decode(); own[i] = im; if (mine !== set) return; if (i === 0) { fit(); track(); } else if (Math.abs(i - goal) < 5) { drawn = -1; kick(); } } catch { if (++failed > 6) { order.length = 0; scene.classList.add('flat'); } } } };
-      await Promise.all(Array.from({ length: 6 }, worker));
+      const worker = async () => { for (let i; mine === set && (i = order.shift()) !== undefined;) { try { const im = new Image(); im.src = `${S.root}${mine.path}${String(i).padStart(3, '0')}.webp`; await im.decode(); own[i] = im; if (mine !== set) return; if (i === 0) { fit(); track(); } else if (Math.abs(i - goal) < 5) { drawn = -1; kick(); } } catch { if (++failed > 6) { order.length = rest.length = 0; flat(); } } } };
+      const run = () => Promise.all(Array.from({ length: 6 }, worker));
+      await run(); await scrolled; order.push(...rest); await run();
     };
     scene.dataset.step = '1'; addEventListener('scroll', track, { passive: true }); addEventListener('resize', () => { fit(); track(); });
     // מעבר בין רוחב מחשב לטלפון (סיבוב מכשיר, שינוי חלון): מחליפים לסצנה שמתאימה
@@ -142,14 +150,20 @@ const pulse = el => { if (!el || still) return; el.classList.remove('pop'); void
 const variantOf = l => S.products[l.id].variants?.find(v => v.id === l.v);
 const priceOf = l => variantOf(l)?.price ?? S.products[l.id].price;
 const nameOf = l => S.products[l.id].name + (l.v ? `, ${variantOf(l).name}` : '');
-const valid = l => S.products[l.id]?.buyable && (!S.products[l.id].variants || variantOf(l)) && Number.isInteger(l.q) && l.q > 0 && l.q <= 10;
+const valid = l => S.products[l?.id]?.buyable && (!S.products[l.id].variants || variantOf(l)) && Number.isInteger(l.q) && l.q > 0 && l.q <= 10;
 let cart = read('cart', []).filter(valid), step = 'cart', order = null;
 const total = () => cart.reduce((s, l) => s + priceOf(l) * l.q, 0);
 const ecom = () => ({ currency: 'ILS', value: total(), items: cart.map(l => ({ item_id: l.id, item_variant: l.v, item_name: nameOf(l), price: priceOf(l), quantity: l.q })) });
 const save = () => { write('cart', cart); const n = cart.reduce((s, l) => s + l.q, 0); if ($('[data-count]').textContent !== String(n)) { $('[data-count]').textContent = n; pulse($('[data-count]')); } $('[data-cart]').toggleAttribute('data-empty', !n); $('[data-cart]').setAttribute('aria-label', `סל הקניות, ${n} פריטים`); };
 save();
 const dlg = $('dialog.cart'), body = $('.bd', dlg), foot = $('.ft', dlg);
-const show = s => { step = s; render(); body.scrollTop = 0; body.classList.remove('enter'); void body.offsetWidth; body.classList.add('enter'); if (!dlg.open) dlg.showModal(); };
+const show = s => {
+  const moving = dlg.open; step = s; render(); body.scrollTop = 0; body.classList.remove('enter'); void body.offsetWidth; body.classList.add('enter');
+  if (moving) $('[data-title]').focus(); else { dlg.showModal(); if (!history.state?.cart) history.pushState({ cart: 1 }, ''); }
+};
+// כפתור "אחורה" של הטלפון: חוזר שלב בסל, ומהשלב הראשון סוגר אותו במקום לעזוב את הדף
+addEventListener('popstate', () => { if (!dlg.open || history.state?.cart) return; const back = { form: 'cart', pay: 'form' }[step]; if (back) { history.pushState({ cart: 1 }, ''); show(back); } else dlg.close(); });
+dlg.addEventListener('close', () => { if (history.state?.cart) history.back(); });
 $('[data-cart]').addEventListener('click', () => { show('cart'); ev('view_cart', ecom()); });
 $('[data-close]').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
@@ -159,7 +173,7 @@ const pdp = $('[data-product]');
 if (pdp) {
   const id = pdp.dataset.product, line = () => ({ id, v: $('[name=v]:checked', pdp)?.value, q: 1 });
   ev('view_item', { currency: 'ILS', value: priceOf(line()), items: [{ item_id: id, item_name: S.products[id].name, item_variant: line().v, price: priceOf(line()), quantity: 1 }] });
-  const pic = src => { const m = $('[data-main]'); if (m.getAttribute('src') !== src) { m.src = src; if (!still) m.animate([{ opacity: 0, transform: 'scale(1.03)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }); } $$('[data-img]').forEach(x => x.setAttribute('aria-current', x.dataset.img === src)); };
+  const pic = src => { const m = $('[data-main]'); if (m.getAttribute('src') !== src) { m.src = src; m.alt = $(`[data-img="${src}"]`)?.dataset.alt || m.alt; if (!still) m.animate([{ opacity: 0, transform: 'scale(1.03)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' }); } $$('[data-img]').forEach(x => x.setAttribute('aria-current', x.dataset.img === src)); };
   $$('[name=v]', pdp).forEach(r => r.addEventListener('change', () => { $$('[data-price]').forEach(x => { x.textContent = nis(priceOf(line())); pulse(x); }); pic(r.dataset.pic); const how = $('.how', pdp); if (how) how.hidden = r.value !== 'cam'; ev('select_variant', { items: [{ item_id: id, item_name: S.products[id].name, item_variant: r.value, price: priceOf(line()) }] }); }));
   $$('[data-img]').forEach(b => b.addEventListener('click', () => { pic(b.dataset.img); ev('view_image', { items: [{ item_id: id, item_name: S.products[id].name }] }); }));
   $$('[data-add]').forEach(b => b.addEventListener('click', () => {
@@ -177,8 +191,8 @@ if (pdp) {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const post = async data => {
   const r = await fetch('https://formsubmit.co/ajax/' + S.email, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _template: 'table', _captcha: 'false', ...data }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || String(j.success) === 'false') throw new Error('send failed');
+  const j = await r.json().catch(() => null);
+  if (!r.ok || String(j?.success) !== 'true') throw new Error('send failed'); // רק אישור מפורש נחשב הצלחה
 };
 let flushing = null;
 const flush = () => flushing ||= (async () => {
@@ -219,7 +233,7 @@ const payButtons = async () => {
     onApprove: async (d, a) => {
       const cap = (await a.order.capture()).purchase_units[0].payments.captures[0];
       o.paymentId = cap.id; o.paid = cap.status === 'COMPLETED';
-      ev('purchase', { transaction_id: o.id, ...ecom() });
+      ev(o.paid ? 'purchase' : 'payment_pending', { transaction_id: o.id, ...ecom() });
       cart = []; save(); show('done');
       o.sent = await queue(o.id, 'paid', details(o, o.paid ? 'שולם' : 'תשלום בבדיקה')); if (step === 'done') render();
     },
@@ -254,7 +268,7 @@ const render = () => {
     foot.innerHTML = '<button class="btn full" type="button">להמשיך לגלוש</button>'; foot.firstChild.onclick = () => dlg.close(); return;
   }
   if (step === 'cart') {
-    body.innerHTML = `<ul class="lines">${cart.map((l, i) => { const p = S.products[l.id], v = variantOf(l); return `<li class="ln"><a class="th" href="${S.root}p/${l.id}/" tabindex="-1" aria-hidden="true"><img src="${S.root}media/${p.pics[l.v] || p.pics['']}.webp" alt=""></a><div class="nm"><b>${esc(p.name)}</b>${v ? `<span>${esc(v.name)}</span>` : ''}<small>מגיע תוך ${p.ship.min} עד ${p.ship.max} ימי עסקים</small></div><button type="button" class="rm" data-i="${i}" aria-label="הסרה: ${esc(nameOf(l))}">${S.icons.trash}</button><div class="qty"><button type="button" data-q="-1" data-i="${i}" aria-label="פחות">−</button><b>${l.q}</b><button type="button" data-q="1" data-i="${i}" aria-label="עוד" ${l.q > 9 ? 'disabled' : ''}>+</button></div><b class="lp">${nis(priceOf(l) * l.q)}</b></li>`; }).join('')}</ul>`;
+    body.innerHTML = `<ul class="lines">${cart.map((l, i) => { const p = S.products[l.id], v = variantOf(l); return `<li class="ln"><a class="th" href="${S.root}p/${l.id}/" tabindex="-1" aria-hidden="true">${p.pics[l.v] || p.pics[''] ? `<img src="${S.root}media/${p.pics[l.v] || p.pics['']}.webp" alt="">` : ''}</a><div class="nm"><b>${esc(p.name)}</b>${v ? `<span>${esc(v.name)}</span>` : ''}<small>מגיע תוך ${p.ship.min} עד ${p.ship.max} ימי עסקים</small></div><button type="button" class="rm" data-i="${i}" aria-label="הסרה: ${esc(nameOf(l))}">${S.icons.trash}</button><div class="qty"><button type="button" data-q="-1" data-i="${i}" aria-label="פחות">−</button><b>${l.q}</b><button type="button" data-q="1" data-i="${i}" aria-label="עוד" ${l.q > 9 ? 'disabled' : ''}>+</button></div><b class="lp">${nis(priceOf(l) * l.q)}</b></li>`; }).join('')}</ul>`;
     foot.innerHTML = sumRow() + `<button class="btn full" type="button">המשך לפרטי משלוח</button><ul class="safe"><li>${S.icons.shield}תשלום ב-PayPal</li><li>${S.icons.back}14 יום לביטול</li></ul>`;
     $('.btn', foot).onclick = () => { show('form'); ev('begin_checkout', ecom()); };
   } else if (step === 'form') {
@@ -297,11 +311,15 @@ body.addEventListener('click', e => {
   row.animate([{ height: row.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0, paddingBlock: 0, marginBottom: '-12px', transform: 'translateX(-24px)' }], { duration: 260, easing: 'ease', fill: 'forwards' }).finished.finally(() => { body.inert = false; redraw(); });
 });
 
+/* ---- מחיקת הפרטים השמורים. הזמנה שעוד לא נשלחה אלינו נשארת, כדי שלא תלך לאיבוד ---- */
+$('[data-forget]')?.addEventListener('click', () => { ['cart', 'address', 'source'].forEach(k => { delete memo[k]; try { localStorage.removeItem('dashli-' + k); } catch {} }); cart = []; save(); $('[data-forgot]').textContent = 'הפרטים נמחקו מהמכשיר הזה.'; });
+
 /* ---- טופס ביטול ---- */
 $('[data-cancel]')?.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, d = Object.fromEntries(new FormData(f)), err = $('.err', f), btn = $('button', f);
-  if (!d.order.trim() || !d.name.trim() || !d.contact.trim()) { err.textContent = 'צריך מספר הזמנה, שם, ומייל או טלפון.'; return; }
+  if (!d.name.trim() || !d.contact.trim()) { err.textContent = 'צריך שם, ומייל או טלפון.'; return; }
+  d.order = d.order.trim() || 'לא צוין';
   btn.disabled = true; err.textContent = '';
   try { await post({ _subject: `בקשת ביטול ${d.order}`, 'מספר הזמנה': d.order, 'שם': d.name, 'קשר': d.contact, 'סיבה': d.reason || '-' }); f.innerHTML = '<p><b>בקשת הביטול נשלחה.</b> נחזור אליכם עם אישור.</p>'; ev('cancel_request'); }
   catch { btn.disabled = false; err.textContent = `השליחה נכשלה. נסו שוב או כתבו ל-${S.email}.`; }

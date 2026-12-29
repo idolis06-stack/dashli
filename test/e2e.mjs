@@ -9,7 +9,7 @@ import { buildDemo } from './demo.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const shots = process.argv[2], tmp = mkdtempSync(join(tmpdir(), 'dashli-'));
 const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp' };
-const serve = dir => new Promise(ok => { const s = createServer((q, r) => { let f = join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/dashli/, '')); if (f.endsWith('/')) f += 'index.html'; if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': type[extname(f)] || 'text/plain' }).end(readFileSync(f)); }).listen(0, () => ok({ s, url: `http://localhost:${s.address().port}/dashli/` })); });
+const serve = dir => new Promise(ok => { const s = createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]).replace(/^\/dashli/, ''); if (u.endsWith('/')) u += 'index.html'; const f = join(dir, u); if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': type[extname(f)] || 'text/plain' }).end(readFileSync(f)); }).listen(0, () => ok({ s, url: `http://localhost:${s.address().port}/dashli/` })); });
 const walk = d => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]);
 
 const docs = process.env.DOCS || 'docs';
@@ -19,8 +19,8 @@ const open = async (w, h) => { const c = await browser.newContext({ viewport: { 
 const phone = await open(390, 664), desk = await open(1280, 800);
 
 // האתר החי: קישורים פנימיים, גלישה לצדדים, כפתור מעל הקפל, ואי אפשר להזמין
-for (const f of walk(docs).filter(f => f.endsWith('.html'))) {
-  const rel = f.slice(docs.length + 1).replace('index.html', '');
+for (const f of walk(docs).filter(f => f.endsWith('index.html'))) {
+  const rel = f.slice(docs.length + 1).replaceAll('\\', '/').replace('index.html', '');
   await phone.goto(live.url + rel);
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'גלישה לצדדים: ' + rel);
   assert.equal(await phone.locator('[data-add]').count(), 0, 'כפתור קנייה באתר סגור');
@@ -31,6 +31,18 @@ for (const f of walk(docs).filter(f => f.endsWith('.html'))) {
   }
 }
 await phone.goto(live.url); await desk.goto(live.url);
+{ // בלי גלילה נטענים רק מעט פריימים, וכל השאר אחרי שגוללים
+  const p = await open(390, 664), got = new Set(); p.on('request', r => /media\/phone\//.test(r.url()) && got.add(r.url())); await p.goto(live.url); await p.waitForTimeout(1500);
+  assert.equal(got.size, 9, 'נטענו פריימים מיותרים: ' + got.size); await p.evaluate(() => scrollTo(0, 300)); await p.waitForTimeout(2500); assert.equal(got.size, 72);
+}
+{ // נתונים פגומים או אחסון חסום לא מפילים את האתר
+  for (const bad of ['{}', '[null]', '"x"', '{']) { const p = await open(390, 664); await p.addInitScript(b => localStorage.setItem('dashli-cart', b), bad); await p.goto(live.url); await p.locator('[data-cart]').click(); assert.equal(await p.locator('dialog[open]').count(), 1, 'הסל לא נפתח עם ' + bad); }
+  const p = await open(390, 664); await p.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new Error('blocked'); } }); }); await p.goto(live.url); await p.locator('[data-cart]').click();
+  await p.goBack(); assert.equal(await p.locator('dialog[open]').count(), 0, 'אחורה לא סגר את הסל'); assert.equal(p.url(), live.url);
+}
+{ // כל עמוד עם תמונת שיתוף שקיימת, ודף 404
+  for (const f of walk(docs).filter(f => f.endsWith('.html'))) { const m = readFileSync(f, 'utf8').match(/og:image" content="https:\/\/[^/]+\/([^"]+)"/); assert.ok(m && existsSync(join(docs, m[1])), 'חסרה תמונת שיתוף: ' + f); }
+}
 const cta = await phone.locator('.scene .btn').boundingBox(); assert.ok(cta.y + cta.height <= 664, 'הכפתור מתחת לקפל');
 for (const p of [phone, desk]) {
   // הפתיח: שלוש כותרות לפי הגלילה, והפריים האחרון מצויר בסוף
@@ -73,6 +85,7 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   assert.match(await p.locator('#addr .err').innerText(), /טלפון/);
   await fill(p); await p.locator('.ft .btn').first().click();
   assert.match(await p.locator('#pp a').getAttribute('href'), /demo\/500ILS$/);
+  await p.goBack(); await p.locator('#addr').waitFor(); await p.locator('.ft .btn').first().click(); await p.locator('#pp a').waitFor(); // אחורה חוזר לפרטים
   await p.waitForFunction(() => /התקבלו/.test(document.querySelector('#sendState').textContent));
   assert.equal(sent.length, 1); assert.match(sent[0]['מקור הגעה'], /tiktok/); assert.match(sent[0]['מוצרים'], /Dashli Max/);
   if (shots) await p.screenshot({ path: `${shots}/pay.png` });
