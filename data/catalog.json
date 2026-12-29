@@ -413,11 +413,7 @@
       "verified": false,
       "price": 129,
       "ship": null,
-      "shipEstimate": "כ-2 עד 3 שבועות",
-      "specs": [
-        ["הפעלה", "סוללה נטענת, בלי כבל לרכב"],
-        ["לחץ ניפוח מרבי", "150PSI"]
-      ],
+      "specs": [],
       "box": [],
       "audio": [],
       "images": [],
