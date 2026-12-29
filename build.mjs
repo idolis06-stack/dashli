@@ -41,7 +41,7 @@ for (const p of products) {
 // תמונה שחסרה עוצרת את הבנייה, כדי שלא יעלה לאוויר ריבוע ריק
 const shareOf = id => existsSync(join(media, `share-${id}.jpg`)) ? `share-${id}` : 'share-max';
 if (!existsSync(join(media, 'share-max.jpg'))) errors.push(`חסרה תמונת שיתוף: ${media}/share-max.jpg`);
-const needed = [...products.flatMap(p => [...p.images, ...Object.values(p.variantImages || {})]), ...SCENE.stills, 'desk-poster', 'phone-poster'];
+const needed = [...products.flatMap(p => [...p.images, ...(p.photo ? [p.photo[0]] : []), ...Object.values(p.variantImages || {})]), ...SCENE.stills, 'desk-poster', 'phone-poster'];
 for (const m of new Set(needed)) if (!existsSync(join(media, m + '.webp'))) errors.push(`חסרה תמונה: ${media}/${m}.webp`);
 if (store.ordersOpen) {
   for (const k of ['email', 'businessName', 'businessId', 'taxNote', 'warrantyMonths']) if (!store[k]) errors.push(`אי אפשר לפתוח הזמנות בלי ${k}`);
@@ -87,7 +87,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 <footer><div class="wrap"><div class="cols"><div><a class="logo" href="${base || './'}">${logo}</a><p>מסכים וגאדג'טים לרכב.</p><p>יצירת קשר: ${mail}</p></div>
 <nav aria-label="מוצרים"><h2>מוצרים</h2>${categories.map(c => `<a href="${base}#products" data-goto="${c.id}">${esc(c.name)}</a>`).join('')}</nav>
 <nav aria-label="מידע"><h2>מידע</h2><a href="${base}info/#about">מי אנחנו</a><a href="${base}info/#shipping">משלוחים</a><a href="${base}info/#cancel">ביטולים והחזרות</a><a href="${base}info/#warranty">אחריות</a><a href="${base}cancel/">ביטול עסקה</a><a href="${base}info/#terms">תקנון</a><a href="${base}info/#privacy">פרטיות</a><a href="${base}info/#a11y">נגישות</a></nav></div>
-<p class="fine">${store.businessName ? `האתר מופעל על ידי ${esc(store.businessName)}${store.businessId ? `, מספר עוסק ${esc(store.businessId)}` : ''}. ` : ''}תמונות המוצר והסצנות באתר הן הדמיות מחשב, והתוכן על המסכים להמחשה. CarPlay הוא סימן מסחר של <bdi>Apple Inc.</bdi> ו-Android Auto הוא סימן מסחר של <bdi>Google LLC</bdi>. ${store.name} היא חנות עצמאית ואינה קשורה לחברות האלה.</p></div></footer>
+<p class="fine">${store.businessName ? `האתר מופעל על ידי ${esc(store.businessName)}${store.businessId ? `, מספר עוסק ${esc(store.businessId)}` : ''}. ` : ''}תמונות המוצר והסצנות באתר הן הדמיות מחשב, חלקן בעזרת AI, והתוכן על המסכים להמחשה. CarPlay הוא סימן מסחר של <bdi>Apple Inc.</bdi> ו-Android Auto הוא סימן מסחר של <bdi>Google LLC</bdi>. ${store.name} היא חנות עצמאית ואינה קשורה לחברות האלה.</p></div></footer>
 <dialog class="cart" aria-label="סל הקניות"><div class="hd"><h2><span data-title tabindex="-1">הסל</span><i class="pill" data-pill hidden></i></h2><button class="x" type="button" data-close aria-label="סגירה">${icon('x')}</button></div><ol class="prog" data-prog hidden><li>סל</li><li>משלוח</li><li>תשלום</li></ol><div class="bd"></div><div class="ft"></div></dialog>
 </body></html>`;
   mkdirSync(join(out, path), { recursive: true });
