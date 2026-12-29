@@ -22,6 +22,7 @@ const FAQ = [
   ['איך הקול מגיע לרמקולים?', 'ב-Dashli Max וב-Dashli One יש רמקול מובנה, ואפשר להעביר את הקול לרמקולי הרכב בכבל AUX או בתדר FM. הקול לא עובר לרכב ב-Bluetooth.'],
   ['זה עובד בלי טלפון?', 'לא. CarPlay ו-Android Auto פועלים מהטלפון, והמסך מציג אותם ומאפשר לשלוט בהם.'],
   ['מצלמת הרוורס כלולה?', 'רק בגרסה "עם מצלמה" של Dashli Max ושל Dashli One. בוחרים אותה בעמוד המוצר.'],
+  ['כמה זמן לוקח המשלוח?', 'למסכים, כ-2 עד 3 שבועות. זו הערכה לפי הספק, והזמן של כל מוצר מופיע בעמוד שלו.'],
   ['איך משלמים?', 'ב-PayPal. בשלב הזה אין דרך תשלום אחרת באתר.']
 ];
 const faq = (c, b) => `<section class="faq" id="faq"><div class="box"><div><h2>שאלות נפוצות</h2><p>לא מצאתם תשובה? ${c.store.email ? `כתבו לנו: <a href="mailto:${c.store.email}">${c.store.email}</a>` : 'הכתובת שלנו תופיע כאן לפני פתיחת המכירה.'}</p></div><div>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}<details><summary>אפשר לבטל?</summary><p>כן, תוך 14 יום מקבלת המוצר. <a href="${b}info/#cancel">כל הפרטים</a></p></details></div></div></section>`;
@@ -55,6 +56,17 @@ ${[245, 760].map(x => `<circle cx="${x}" cy="300" r="48" fill="#23262B"/><circle
 <path d="M286 164L238 128" stroke="#1257E6" stroke-width="3"/><rect x="26" y="20" width="236" height="104" rx="13" fill="#121417"/><g class="live"><rect x="36" y="30" width="216" height="84" rx="6" fill="#8D97A6"/><path d="M36 30H252V62H36Z" fill="#D5DDE8"/><path d="M56 54Q58 40 74 40H98Q112 40 114 54V68H56ZM174 54Q176 40 190 40H214Q230 40 232 54V68H174Z" fill="#5E6877"/><g stroke-width="4.500" stroke-linecap="round"><path d="M112 72H124M176 72H164" stroke="#37C26B"/><path d="M96 88H110M192 88H178" stroke="#F4B63C"/><path d="M78 105H96M210 105H192" stroke="#F0574A"/></g></g>
 ${mark(3, 262, 124, '262 124')}${mark(1, 994, 292, '944 266')}${mark(2, 986, 168, '926 230')}</svg></figure></div></section>`;
 
+// המסך מול טלפון רגיל, באותו קנה מידה. המידות מהיצרן (sizes בקטלוג), טלפון: 14.7 על 7.2 ס"מ
+const scale = (c, p) => {
+  const items = [...p.sizes, ['טלפון רגיל', 14.7, 7.2]], W = 27, gap = 3.4;
+  let y = 0;
+  const rows = items.map(([t, w, h], k) => {
+    const x = (W - w) / 2, top = y, phone = k === items.length - 1; y += h + gap;
+    return `<rect x="${x}" y="${top}" width="${w}" height="${h}" rx=".8" fill="${phone ? '#fff' : '#121417'}" stroke="${phone ? '#8D97A6' : '#121417'}" stroke-width=".12"/><text x="${W / 2}" y="${top + h / 2 - .15}" text-anchor="middle" font-size="1.15" font-weight="600" fill="${phone ? '#121417' : '#fff'}">${c.esc(t)}</text><text x="${W / 2}" y="${top + h / 2 + 1.5}" text-anchor="middle" font-size="1.05" fill="${phone ? '#5C636D' : '#C3C9D2'}">${w} על ${h} ס"מ</text>`;
+  }).join('');
+  return `<figure class="scale"><h2>כמה זה גדול?</h2><svg viewBox="-.2 -.2 ${W + .4} ${(y - gap + .4).toFixed(1)}" direction="rtl" font-family="Rubik,Arial" role="img" aria-label="השוואת גודל: ${c.esc(items.map(([t, w, h]) => `${t} ${w} על ${h} ס"מ`).join(', '))}">${rows}</svg><figcaption>איור באותו קנה מידה.</figcaption></figure>`;
+};
+
 const BOX = [[/מתאם/, 'plug'], [/מגן/, 'shield'], [/כבל/, 'cable'], [/תושבת/, 'stand'], [/מדריך/, 'book'], [/מדבקה/, 'sticker'], [/מצלמ/, 'camera'], [/מסך/, 'screen']];
 export const product = (c, p, b) => {
   const first = p.variants?.[0], isMax = p.id === 'max', carScreen = p.category === 'car';
@@ -65,10 +77,10 @@ ${p.chips?.length ? `<ul class="chips">${p.chips.map(([i, t]) => `<li>${icon(i)}
 ${p.variants ? `<fieldset class="opts"><legend>${c.esc(p.variantLabel || 'גודל')}</legend>${p.variants.map((v, i) => `<label><input type="radio" name="v" value="${v.id}"${i ? '' : ' checked'}${p.variantImages?.[v.id] ? ` data-pic="${b}media/${p.variantImages[v.id]}.webp"` : ` data-pic="${b}media/${p.images[0]}.webp"`}><span>${c.esc(v.name)}<b>${c.nis(c.priceOf(p, v))}</b></span></label>`).join('')}</fieldset>` : ''}
 ${p.variants?.some(v => v.id === 'cam') ? '<a class="how" href="#camera" hidden>איך מתקינים את המצלמה?</a>' : ''}${button(' full')}${p.note ? `<p class="mind">${c.esc(p.note)}</p>` : ''}
 <ul class="mini"><li>${icon('shield')}תשלום ב-PayPal</li><li>${icon('back')}14 יום לביטול</li><li>${icon('box')}${p.soldOut ? 'אזל במלאי' : p.verified ? c.shipText(p) : p.shipEstimate ? `משלוח: ${c.esc(p.shipEstimate)}` : 'זמן משלוח יפורסם'}</li></ul>
-${p.verified ? '' : '<p class="soft">המחיר והמפרט עשויים להשתנות עד פתיחת המכירה.</p>'}</div></div>
+${p.verified ? '' : `<p class="soft">${p.specs.length ? 'המפרט לפי נתוני היצרן. ' : ''}המחיר הסופי ייקבע עם פתיחת המכירה.</p>`}</div></div>
 ${isMax ? `<section class="bento"><div class="wrap"><div class="txt"><h2>משדרגים את הרכב <em>בלי מוסך</em></h2><p>מסך רחב שמראה מפה ומוזיקה יחד, עם CarPlay ו-Android Auto בכבל או באלחוט.</p></div><figure class="tall">${still(b, 'car-day', 'הדמיה: המסך על הדשבורד')}<figcaption><b>10.26 אינץ'</b>מפה ומוזיקה זו לצד זו</figcaption></figure><figure class="low">${still(b, 'rear', 'הדמיה: המסך במצב רוורס')}<figcaption><b>רואים מה מאחור</b>בגרסה עם מצלמה</figcaption></figure><figure class="lite">${img(b, 'max-2', 'הדמיה: המסך מהצד')}<figcaption><b>רגל אחת, בלי ברגים</b>מתייצב על הדשבורד</figcaption></figure></div></section>` : ''}
 ${isMax ? setup(b) : ''}${p.variants?.some(v => v.id === 'cam') ? reverse() : ''}
-${p.specs.length || p.box.length ? `<section class="info"><div class="wrap">${p.specs.length ? `<div><h2>מפרט</h2><table class="specs">${p.specs.map(([k, v]) => `<tr><th scope="row">${c.esc(k)}</th><td>${c.esc(v)}</td></tr>`).join('')}${p.audio.length ? `<tr><th scope="row">קול</th><td>${p.audio.map(a => c.SOUND[a]).join(', ')}</td></tr>` : ''}</table></div>` : ''}${p.box.length ? `<div class="inbox"><h2>מה בקופסה</h2><ul>${p.box.map(x => `<li><span>${icon((BOX.find(([r]) => r.test(x)) || [0, 'box'])[1])}</span>${c.esc(x)}</li>`).join('')}</ul></div>` : ''}</div></section>` : ''}
+${p.specs.length || p.box.length ? `<section class="info"><div class="wrap">${p.specs.length ? `<div><h2>מפרט</h2><table class="specs">${p.specs.map(([k, v]) => `<tr><th scope="row">${c.esc(k)}</th><td>${c.esc(v)}</td></tr>`).join('')}${p.audio.length ? `<tr><th scope="row">קול</th><td>${p.audio.map(a => c.SOUND[a]).join(', ')}</td></tr>` : ''}</table></div>` : ''}${p.box.length ? `<div class="inbox"><h2>מה בקופסה</h2><ul>${p.box.map(x => `<li><span>${icon((BOX.find(([r]) => r.test(x)) || [0, 'box'])[1])}</span>${c.esc(x)}</li>`).join('')}</ul></div>` : ''}</div></section>` : ''}${p.sizes ? `<section class="info sized"><div class="wrap">${scale(c, p)}</div></section>` : ''}
 <section class="products more"><div class="wrap"><h2>עוד מוצרים</h2><div class="cards">${c.products.filter(x => x.id !== p.id).sort((x, y) => (y.category === p.category) - (x.category === p.category)).slice(0, 4).map(x => card(c, x, b)).join('')}</div></div></section>
 ${carScreen ? faq(c, b) : ''}${trust(c, carScreen)}${c.priced(p) && !p.soldOut ? `<div class="buybar"><span><b>${c.esc(p.name)}</b><span data-price>${c.nis(c.priceOf(p, first))}</span></span>${button('')}</div>` : ''}`;
 };
