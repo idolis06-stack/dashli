@@ -1,5 +1,5 @@
 // בונה את האתר לתיקיית docs. הרצה: node build.mjs [--catalog קובץ] [--store קובץ] [--out תיקייה]
-import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { home, product, icon, logo, favicon } from './src/templates.mjs';
@@ -70,15 +70,17 @@ const warranty = `<p>${products.filter(p => p.warranty).map(p => `ל-${esc(p.nam
 // פרטי העסק מוצגים בעמוד המידע, בשלב התשלום ובמסמך לקונה. כל פרט שהוזן מוצג, גם כששם העסק זהה לשם החנות
 const business = [store.businessName, store.businessId && `מספר עוסק ${store.businessId}`, store.businessAddress].filter(Boolean).join(', ');
 const CANCEL = `אפשר לבטל בטופס באתר${store.email ? ` או במייל ${store.email}` : ''}. בהודעה כותבים שם ומספר זהות.`;
+// גרסת הפתיח לפי תוכן הקבצים: השמות קבועים, והכתובת משתנה כשמחליפים פריימים, כדי שהדפדפן לא יערבב ישן וחדש
+const sceneV = (() => { const h = createHash('sha256'); for (const f of ['desk-poster.webp', 'phone-poster.webp', ...['desk', 'phone'].flatMap(d => existsSync(join(media, d)) ? readdirSync(join(media, d)).sort().map(f => `${d}/${f}`) : [])]) h.update(readFileSync(join(media, f))); return h.digest('hex').slice(0, 8); })();
 const assets = { 'style.css': readFileSync('src/style.css', 'utf8'), 'app.js': readFileSync('src/app.js', 'utf8') };
 assets['data.js'] = 'window.SHOP=' + JSON.stringify({
-  name: store.name, open: store.ordersOpen, icons: Object.fromEntries(['cart', 'trash', 'shield', 'back'].map(k => [k, icon(k)])), scene: { desk: SCENE.desk, phone: SCENE.phone }, email: store.email, paypalClientId: store.paypalClientId, paypalMe: store.paypalMe, paypalName: store.paypalName, business, taxNote: store.taxNote, cancel: CANCEL, siteUrl: store.siteUrl, gaId: store.gaId,
+  name: store.name, open: store.ordersOpen, icons: Object.fromEntries(['cart', 'trash', 'shield', 'back'].map(k => [k, icon(k)])), scene: { desk: SCENE.desk, phone: SCENE.phone, v: sceneV }, email: store.email, paypalClientId: store.paypalClientId, paypalMe: store.paypalMe, paypalName: store.paypalName, business, taxNote: store.taxNote, cancel: CANCEL, siteUrl: store.siteUrl, gaId: store.gaId,
   products: Object.fromEntries(products.map(p => [p.id, { name: p.name, buyable: buyable(p), soldOut: p.soldOut, pics: { '': p.images[0], ...p.variantImages }, price: p.price, variants: p.variants, ship: p.ship, ...(buyable(p) ? { maker: p.maker, origin: p.origin, warranty: p.warranty ? WARRANTY(p.warranty) : '', specs: p.specs } : {}) }]))
 }).replace(/</g, '\\u003c') + ';';
 const hash = createHash('sha256').update(Object.values(assets).join('')).digest('hex').slice(0, 8);
 
 const NAV = base => `<a href="${base}#products">מוצרים</a><a href="${base}#setup">התקנה</a><a href="${base}#compare">השוואה</a><a href="${base}#faq">שאלות</a>`;
-const ctx = { store, categories, products, esc, nis, buyable, priced, priceOf, priceText, minPrice, shipText, WARRANTY, CANCEL, SOUND };
+const ctx = { store, categories, products, esc, nis, buyable, priced, priceOf, priceText, minPrice, shipText, WARRANTY, CANCEL, sceneV, SOUND };
 
 const page = ({ path, title, desc, body, ld, share = 'share-max', file, root }) => {
   const base = root ? '/' : path ? '../'.repeat(path.split('/').filter(Boolean).length) : '';

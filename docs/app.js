@@ -96,7 +96,7 @@ if (scene) {
     const load = async () => { // קודם כל פריים שמיני. את הרווחים ממלאים רק כשמתחילים לגלול, כדי לא להוריד הכול למי שלא גלל
       const steps = [8, 4, 2, 1].map((s, k, a) => Array.from({ length: Math.ceil(set.count / s) }, (_, i) => i * s).filter(i => !k || i % a[k - 1])), order = steps.shift(), rest = steps.flat();
       let failed = 0; const mine = set, own = frames; // אם הרוחב השתנה באמצע, הטעינה הזאת נעצרת
-      const worker = async () => { for (let i; mine === set && (i = order.shift()) !== undefined;) { try { const im = new Image(); im.src = `${S.root}${mine.path}${String(i).padStart(3, '0')}.webp`; await im.decode(); own[i] = im; if (mine !== set) return; if (i === 0) { fit(); track(); } else if (Math.abs(i - goal) < 5) { drawn = -1; kick(); } } catch { if (++failed > 6) { order.length = rest.length = 0; flat(); } } } };
+      const worker = async () => { for (let i; mine === set && (i = order.shift()) !== undefined;) { try { const im = new Image(); im.src = `${S.root}${mine.path}${String(i).padStart(3, '0')}.webp?v=${S.scene.v}`; await im.decode(); own[i] = im; if (mine !== set) return; if (i === 0) { fit(); track(); } else if (Math.abs(i - goal) < 5) { drawn = -1; kick(); } } catch { if (++failed > 6) { order.length = rest.length = 0; flat(); } } } };
       const run = () => Promise.all(Array.from({ length: 6 }, worker));
       await run(); await scrolled; order.push(...rest); await run();
     };
