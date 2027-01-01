@@ -133,3 +133,6 @@ dialog.cart[open]{display:flex;flex-direction:column;transform:none}dialog.cart:
 @media(prefers-reduced-motion:reduce){dialog::backdrop,*:before,*:after,::details-content{animation:none!important;transition:none!important}*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .main img[src*="-road"],.thumbs img[src*="-road"]{object-fit:cover}
+
+.undo{margin-top:26px}.deal summary:after{content:"+";font:300 24px/1 var(--head)}.deal[open] summary:after{content:"–"}.undo p{margin-top:12px}
+.deal{margin-top:18px;border-color:#E3E7ED}.deal summary{padding:14px 0;font-size:16px}.deal dt{font-weight:600;margin-top:10px}.deal dd{margin:0;color:var(--soft);overflow-wrap:anywhere}.deal .btn{margin:16px 0}

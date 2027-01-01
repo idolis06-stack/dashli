@@ -166,6 +166,7 @@
       "note": "הקול לא עובר לרכב ב-Bluetooth. שומעים ברמקול של המסך, או דרך רמקולי הרכב ב-FM או בכבל AUX שבקופסה."
     },
     {
+      "warranty": null,
       "id": "turn",
       "category": "car",
       "name": "Dashli Turn",
@@ -195,6 +196,7 @@
       "soldOut": true
     },
     {
+      "warranty": null,
       "id": "plus",
       "hidden": true,
       "category": "car",
@@ -216,6 +218,7 @@
       "images": []
     },
     {
+      "warranty": null,
       "id": "moto",
       "category": "moto",
       "name": "Dashli Moto",
@@ -280,6 +283,7 @@
       "note": "הקול יוצא מהטלפון לקסדה או לאוזניות ב-Bluetooth."
     },
     {
+      "warranty": null,
       "id": "camera",
       "category": "addons",
       "name": "מצלמת רוורס",
@@ -299,6 +303,7 @@
       "hidden": true
     },
     {
+      "warranty": null,
       "id": "cable",
       "category": "addons",
       "name": "כבל מאריך למצלמה",
@@ -318,11 +323,12 @@
       "hidden": true
     },
     {
+      "warranty": null,
       "id": "adapter",
       "category": "addons",
-      "name": "מתאם CarPlay אלחוטי",
+      "name": "מתאם אלחוטי לרכב",
       "kind": "לרכב שכבר יש בו CarPlay או Android Auto בכבל",
-      "short": "מחליף את הכבל בחיבור אלחוטי.",
+      "short": "תואם CarPlay ו-Android Auto. מחליף את הכבל בחיבור אלחוטי.",
       "about": "מתאם קטן שנכנס לשקע ה-USB של הרכב. במקום לחבר כבל בכל נסיעה, הטלפון מתחבר לבד.",
       "goesWith": [],
       "orders": false,
@@ -351,6 +357,7 @@
       ]
     },
     {
+      "warranty": null,
       "id": "headrest",
       "category": "addons",
       "name": "תושבת למשענת ראש",
@@ -377,6 +384,7 @@
       "note": "התושבת בלבד, בלי הטאבלט או הטלפון."
     },
     {
+      "warranty": null,
       "id": "starter",
       "category": "road",
       "name": "מתנע נייד 4 ב-1",

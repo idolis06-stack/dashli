@@ -87,9 +87,16 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   assert.match(await p.locator('#pp a').getAttribute('href'), /demo\/500ILS$/); assert.match(await p.locator('#pp').innerText(), /יופיע השם בדיקת חשבון/);
   await p.goBack(); await p.locator('#addr').waitFor(); await p.locator('.ft .btn').first().click(); await p.locator('#pp a').waitFor(); // אחורה חוזר לפרטים
   await p.waitForFunction(() => /התקבלו/.test(document.querySelector('#sendState').textContent));
-  assert.equal(sent.length, 1); assert.match(sent[0]['מקור הגעה'], /tiktok/); assert.match(sent[0]['מוצרים'], /Dashli Max/);
+  assert.equal(sent.length, 1); assert.match(sent[0]['מקור הגעה'], /tiktok/); assert.match(sent[0]['מוצרים'], /Dashli Max/); assert.match(sent[0]['מסמך לקונה'], /מספר עוסק 000[\s\S]*יצרן בדיקה[\s\S]*ארץ בדיקה[\s\S]*שנה, לפי הספק/);
+  await p.locator('.deal summary').click(); const [file] = await Promise.all([p.waitForEvent('download'), p.locator('[data-doc]').click()]); assert.match(readFileSync(await file.path(), 'utf8'), /כתובת בדיקה/);
   if (shots) await p.screenshot({ path: `${shots}/pay.png` });
   await p.reload(); assert.equal(await p.locator('[data-count]').innerText(), '2', 'הסל לא שרד');
+}
+// פרטי העסק בעמוד המידע, וטופס הביטול נשלח גם בלי מספר זהות
+{
+  const p = await open(390, 664), sent = []; await p.route('https://formsubmit.co/**', r => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { success: 'true' }, headers: { 'access-control-allow-origin': '*' } }); });
+  await p.goto(me.url + 'info/'); assert.match(await p.locator('main').innerText(), /מספר עוסק 000, כתובת בדיקה/);
+  await p.goto(me.url); await p.locator('.undo a').click(); await p.locator('[name=name]').fill('בדיקה'); await p.locator('[name=contact]').fill('a@b.co'); await p.locator('form .btn').click(); await p.getByText('בקשת הביטול נשלחה').waitFor(); assert.equal(sent[0]['מספר זהות'], 'לא צוין');
 }
 // PayPal מוטמע: הסכום, הכתובת, אישור והתרוקנות הסל
 {
@@ -100,7 +107,7 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   await p.getByText('התשלום עבר').waitFor();
   const u = await p.evaluate(() => window.made.purchase_units[0]); assert.equal(u.amount.value, '200.00'); assert.equal(u.shipping.address.country_code, 'IL');
   await p.waitForFunction(() => JSON.parse(localStorage['dashli-outbox']).length === 0);
-  assert.equal(sent[0]['מזהה תשלום'], 'CAP1'); assert.equal(await p.locator('[data-count]').innerText(), '0');
+  assert.equal(sent[0]['מזהה תשלום'], 'CAP1'); assert.equal(await p.locator('.deal').count(), 1); assert.equal(await p.locator('[data-count]').innerText(), '0');
 }
 // מדידה: האירועים נרשמים, ו-Google Analytics לא נטען בבדיקות מקומיות
 {

@@ -6,11 +6,12 @@ import { home, product, icon, logo, favicon } from './src/templates.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const store = JSON.parse(readFileSync(arg('store', 'data/store.json')));
-const { categories, products: all } = JSON.parse(readFileSync(arg('catalog', 'data/catalog.json')));
+const { categories: allCategories, products: all } = JSON.parse(readFileSync(arg('catalog', 'data/catalog.json')));
 // מוצר עם hidden: true לא מופיע בשום מקום, כולל כאפשרות בתוספות שמתאימות לו
 const hidden = new Set(all.filter(p => p.hidden).map(p => p.id));
 const products = all.filter(p => !p.hidden).map(p => ({ ...p, goesWith: p.goesWith.filter(g => !hidden.has(g)), ...(p.variants ? { variants: p.variants.filter(v => !hidden.has(v.id) && !v.hidden) } : {}) }))
   .map(p => p.variants?.length === 1 ? { ...p, price: p.variants[0].price, variants: undefined } : p); // נשארה גרסה אחת: אין מה לבחור
+const categories = allCategories.filter(k => products.some(p => p.category === k.id)); // קטגוריה שכל מוצריה מוסתרים לא מוצגת
 const out = arg('out', 'docs'), media = arg('media', 'media');
 const SCENE = JSON.parse(readFileSync('data/scene.json'));
 
@@ -29,7 +30,8 @@ for (const p of products) {
   for (const k of ['supplier', 'supplierUrl', 'cost', 'margin', 'compareAt', 'oldPrice']) if (k in p) bad(`השדה ${k} אסור: הריפו ציבורי, ואין מחירי "לפני"`);
   for (const g of p.goesWith) if (!ids.has(g)) bad(`goesWith מצביע על מוצר שלא קיים: ${g}`);
   if (p.warranty !== undefined && p.warranty !== null && !(Number.isInteger(p.warranty) && p.warranty > 0)) bad('warranty הוא מספר חודשים, או null כשהספק לא מציין');
-  if (p.orders && p.warranty === undefined) bad('אי אפשר לפתוח הזמנות בלי warranty: מספר חודשים, או null כשהספק לא מציין');
+  if (p.orders && p.warranty === undefined) bad('אי אפשר לפתוח הזמנות בלי warranty: מספר חודשים, או null למוצר בלי תקופת אחריות');
+  for (const [k, t] of [['maker', 'יצרן'], ['origin', 'ארץ ייצור']]) if (p.orders && !p[k]) bad(`אי אפשר לפתוח הזמנות בלי ${k} (${t}): הוא חובה במסמך לקונה`);
   if (p.orders && !p.verified) bad('אי אפשר לפתוח הזמנות למוצר לא מאומת');
   if (p.orders && p.needsApproval && !p.approval) bad('מוצר אלחוטי: כדי לפתוח הזמנות צריך למלא approval עם מספר האישור או הפניה לתשובת משרד התקשורת');
   if (p.verified) {
@@ -46,7 +48,7 @@ if (!existsSync(join(media, 'share-max.jpg'))) errors.push(`חסרה תמונת 
 const needed = [...products.flatMap(p => [...p.images, ...(p.photo ? [p.photo[0]] : []), ...Object.values(p.variantImages || {})]), ...SCENE.stills, 'desk-poster', 'phone-poster'];
 for (const m of new Set(needed)) if (!existsSync(join(media, m + '.webp'))) errors.push(`חסרה תמונה: ${media}/${m}.webp`);
 if (store.ordersOpen) {
-  for (const k of ['email', 'businessName', 'businessId', 'taxNote']) if (!store[k]) errors.push(`אי אפשר לפתוח הזמנות בלי ${k}`);
+  for (const k of ['email', 'businessName', 'businessId', 'businessAddress', 'taxNote']) if (!store[k]) errors.push(`אי אפשר לפתוח הזמנות בלי ${k}`);
   if (!store.paypalClientId && !store.paypalMe) errors.push('אי אפשר לפתוח הזמנות בלי PayPal');
   if (!products.some(p => p.orders)) errors.push('ordersOpen דלוק, אבל אין אף מוצר עם orders: true');
 }
@@ -63,17 +65,20 @@ const shipText = p => `${p.ship.min} עד ${p.ship.max} ימי עסקים`;
 const mail = store.email ? `<a href="mailto:${store.email}">${store.email}</a>` : 'הכתובת תפורסם כאן לפני פתיחת המכירה';
 
 const months = n => n === 12 ? 'שנה' : `${n} חודשים`;
-const covered = products.filter(p => p.warranty);
-const warranty = covered.length ? `<ul>${covered.map(p => `<li>${esc(p.name)}: ${months(p.warranty)}, לפי הספק.</li>`).join('')}</ul><p>בשאר המוצרים הספק לא מציין תקופת אחריות.</p><p>משהו לא עובד? כתבו לנו: ${mail}. הזכויות לפי החוק חלות על כל המוצרים.</p>` : '<p>תקופת האחריות תופיע כאן לפני פתיחת המכירה.</p>';
+const WARRANTY = n => `${months(n)}, לפי הספק`;
+const warranty = `<p>${products.filter(p => p.warranty).map(p => `ל-${esc(p.name)}: ${WARRANTY(p.warranty)}. `).join('')}בכל מוצר, גם בלי תקופת אחריות, הזכויות לפי החוק במקרה של פגם נשמרות.</p><p>משהו לא עובד? כתבו לנו: ${mail}.</p>`;
+// פרטי העסק מוצגים בעמוד המידע, בשלב התשלום ובמסמך לקונה. כל פרט שהוזן מוצג, גם כששם העסק זהה לשם החנות
+const business = [store.businessName, store.businessId && `מספר עוסק ${store.businessId}`, store.businessAddress].filter(Boolean).join(', ');
+const CANCEL = `אפשר לבטל בטופס באתר${store.email ? ` או במייל ${store.email}` : ''}. בהודעה כותבים שם ומספר זהות.`;
 const assets = { 'style.css': readFileSync('src/style.css', 'utf8'), 'app.js': readFileSync('src/app.js', 'utf8') };
 assets['data.js'] = 'window.SHOP=' + JSON.stringify({
-  name: store.name, open: store.ordersOpen, icons: Object.fromEntries(['cart', 'trash', 'shield', 'back'].map(k => [k, icon(k)])), scene: { desk: SCENE.desk, phone: SCENE.phone }, email: store.email, paypalClientId: store.paypalClientId, paypalMe: store.paypalMe, paypalName: store.paypalName, gaId: store.gaId,
-  products: Object.fromEntries(products.map(p => [p.id, { name: p.name, buyable: buyable(p), soldOut: p.soldOut, pics: { '': p.images[0], ...p.variantImages }, price: p.price, variants: p.variants, ship: p.ship }]))
+  name: store.name, open: store.ordersOpen, icons: Object.fromEntries(['cart', 'trash', 'shield', 'back'].map(k => [k, icon(k)])), scene: { desk: SCENE.desk, phone: SCENE.phone }, email: store.email, paypalClientId: store.paypalClientId, paypalMe: store.paypalMe, paypalName: store.paypalName, business, taxNote: store.taxNote, cancel: CANCEL, siteUrl: store.siteUrl, gaId: store.gaId,
+  products: Object.fromEntries(products.map(p => [p.id, { name: p.name, buyable: buyable(p), soldOut: p.soldOut, pics: { '': p.images[0], ...p.variantImages }, price: p.price, variants: p.variants, ship: p.ship, ...(buyable(p) ? { maker: p.maker, origin: p.origin, warranty: p.warranty ? WARRANTY(p.warranty) : '', specs: p.specs } : {}) }]))
 }).replace(/</g, '\\u003c') + ';';
 const hash = createHash('sha256').update(Object.values(assets).join('')).digest('hex').slice(0, 8);
 
 const NAV = base => `<a href="${base}#products">מוצרים</a><a href="${base}#setup">התקנה</a><a href="${base}#compare">השוואה</a><a href="${base}#faq">שאלות</a>`;
-const ctx = { store, categories, products, esc, nis, buyable, priced, priceOf, priceText, minPrice, shipText, months, SOUND };
+const ctx = { store, categories, products, esc, nis, buyable, priced, priceOf, priceText, minPrice, shipText, WARRANTY, CANCEL, SOUND };
 
 const page = ({ path, title, desc, body, ld, share = 'share-max', file, root }) => {
   const base = root ? '/' : path ? '../'.repeat(path.split('/').filter(Boolean).length) : '';
@@ -86,13 +91,13 @@ ${file ? '' : `<link rel="canonical" href="${store.siteUrl}${path}">`}${store.or
 <link rel="stylesheet" href="${base}style.css?v=${hash}"><script src="${base}data.js?v=${hash}" defer></script><script src="${base}app.js?v=${hash}" defer></script>
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <a class="skip" href="#main">דילוג לתוכן</a>
-<aside class="bar" aria-label="הודעה">${store.ordersOpen ? 'תשלום ב-PayPal <i></i> 14 יום לביטול' : 'החנות נפתחת להזמנות בקרוב'}</aside>
+<aside class="bar" aria-label="הודעה">${store.ordersOpen ? '<bdi>תשלום ב-PayPal</bdi> <i></i> <bdi>14 יום לביטול</bdi>' : 'החנות נפתחת להזמנות בקרוב'}</aside>
 <div class="sheet"><div class="dust" aria-hidden="true"><canvas></canvas></div><header class="top"><details class="menu"><summary aria-label="תפריט">${icon('menu')}</summary><nav aria-label="תפריט נייד">${NAV(base)}</nav></details><nav class="wide" aria-label="ראשי">${NAV(base)}</nav><a class="logo" href="${base || './'}">${logo}</a><button class="cartBtn" type="button" data-cart aria-label="סל הקניות">${icon('cart')}<span data-count>0</span></button></header>
 <main id="main">${body(base)}</main></div>
 <footer><div class="wrap"><div class="cols"><div><a class="logo" href="${base || './'}">${logo}</a><p>מסכים וגאדג'טים לרכב.</p><p>יצירת קשר: ${mail}</p></div>
 <nav aria-label="מוצרים"><h2>מוצרים</h2>${categories.map(c => `<a href="${base}#products" data-goto="${c.id}">${esc(c.name)}</a>`).join('')}</nav>
 <nav aria-label="מידע"><h2>מידע</h2><a href="${base}info/#about">מי אנחנו</a><a href="${base}info/#shipping">משלוחים</a><a href="${base}info/#cancel">ביטולים והחזרות</a><a href="${base}info/#warranty">אחריות</a><a href="${base}cancel/">ביטול עסקה</a><a href="${base}info/#terms">תקנון</a><a href="${base}info/#privacy">פרטיות</a><a href="${base}info/#a11y">נגישות</a></nav></div>
-<p class="fine">${store.businessName && store.businessName !== store.name ? `האתר מופעל על ידי ${esc(store.businessName)}${store.businessId ? `, מספר עוסק ${esc(store.businessId)}` : ''}. ` : ''}תמונות המוצר והסצנות באתר הן הדמיות מחשב, חלקן בעזרת AI, והתוכן על המסכים להמחשה. CarPlay הוא סימן מסחר של <bdi>Apple Inc.</bdi> ו-Android Auto הוא סימן מסחר של <bdi>Google LLC</bdi>. ${store.name} היא חנות עצמאית ואינה קשורה לחברות האלה.</p></div></footer>
+<p class="fine">תמונות המוצר והסצנות באתר הן הדמיות מחשב, חלקן בעזרת AI, והתוכן על המסכים להמחשה. CarPlay הוא סימן מסחר של <bdi>Apple Inc.</bdi> ו-Android Auto הוא סימן מסחר של <bdi>Google LLC</bdi>. ${store.name} היא חנות עצמאית ואינה קשורה לחברות האלה.</p></div></footer>
 <dialog class="cart" aria-label="סל הקניות"><div class="hd"><h2><span data-title tabindex="-1">הסל</span><i class="pill" data-pill hidden></i></h2><button class="x" type="button" data-close aria-label="סגירה">${icon('x')}</button></div><ol class="prog" data-prog hidden><li>סל</li><li>משלוח</li><li>תשלום</li></ol><div class="bd"></div><div class="ft"></div></dialog>
 </body></html>`;
   mkdirSync(join(out, path), { recursive: true });
@@ -113,18 +118,21 @@ for (const p of products) page({
 page({
   path: 'info/', title: 'משלוחים, ביטולים ותקנון | Dashli', desc: 'משלוחים, ביטול עסקה, תקנון, פרטיות ונגישות.',
   body: b => `<div class="wrap prose"><h1>מידע לקונים</h1>
-<h2 id="about">מי אנחנו</h2><p>${store.name} היא חנות אינטרנט בעברית למסכים וגאדג'טים לרכב. אנחנו לא היצרן: אנחנו בוחרים את המוצרים, והם נשלחים אליכם מהספק. ${store.businessName === store.name ? '' : store.businessName ? `את האתר מפעיל ${esc(store.businessName)}${store.businessId ? `, מספר עוסק ${esc(store.businessId)}` : ''}.` : 'שם העוסק ומספרו יופיעו כאן לפני פתיחת המכירה.'} יצירת קשר: ${mail}.</p>
+<h2 id="about">מי אנחנו</h2><p>${store.name} היא חנות אינטרנט בעברית למסכים וגאדג'טים לרכב. אנחנו לא היצרן: אנחנו בוחרים את המוצרים, והם נשלחים אליכם מהספק. ${business && business !== store.name ? `פרטי העסק: ${esc(business)}.` : ''} יצירת קשר: ${mail}.</p>
 <h2 id="shipping">משלוחים</h2><p>המוצרים נשלחים מחוץ לישראל. למסכים ולרוב התוספות המשלוח לוקח כ-2 עד 3 שבועות, ולמתנע כ-3 עד 6 שבועות. אלה הערכות לפי הספקים, והזמן של כל מוצר מופיע בעמוד שלו לפני ההזמנה.</p><p>${store.taxNote ? esc(store.taxNote) : 'לפני פתיחת המכירה נכתוב כאן מי משלם מסי יבוא, אם יחולו.'}</p>
-<h2 id="cancel">ביטולים והחזרות</h2><p>אפשר לבטל עסקה תוך 14 יום מקבלת המוצר או מקבלת מסמך עם פרטי העסקה, לפי המאוחר מביניהם. מבטלים דרך <a href="${b}cancel/">טופס ביטול עסקה</a> או בכל פנייה אלינו.</p><ul><li>בביטול שלא בגלל תקלה או טעות שלנו אפשר לגבות דמי ביטול של 5% ממחיר המוצר או 100 ₪, הנמוך מביניהם, ומשלוח ההחזרה הוא על הקונה.</li><li>אם המוצר פגום, לא תואם לתיאור או לא הגיע בזמן, אין דמי ביטול וההחזרה על חשבוננו.</li><li>הכסף מוחזר תוך 14 יום מקבלת הודעת הביטול.</li><li>אזרחים ותיקים, אנשים עם מוגבלות ועולים חדשים זכאים לתקופת ביטול של ארבעה חודשים כשהעסקה כללה שיחה עם נציג, כולל בצ'אט.</li></ul>
+<h2 id="cancel">ביטולים והחזרות</h2><p>אפשר לבטל עסקה תוך 14 יום מקבלת המוצר או מקבלת מסמך עם פרטי העסקה, לפי המאוחר מביניהם. מבטלים דרך <a href="${b}cancel/">טופס ביטול עסקה</a> או בכל פנייה אלינו.</p><ul><li>בביטול שלא בגלל תקלה או טעות שלנו אפשר לגבות דמי ביטול של 5% ממחיר המוצר או 100 ₪, הנמוך מביניהם, ומשלוח ההחזרה הוא על הקונה.</li><li>אם המוצר פגום, לא תואם לתיאור או לא הגיע בזמן, אין דמי ביטול וההחזרה על חשבוננו.</li><li>הכסף, כולל דמי המשלוח ששילמתם בהזמנה, מוחזר תוך 14 יום מקבלת הודעת הביטול, בניכוי דמי הביטול אם יש.</li><li>אזרחים ותיקים, אנשים עם מוגבלות ועולים חדשים זכאים לתקופת ביטול של ארבעה חודשים כשהעסקה כללה שיחה עם נציג, כולל בצ'אט.</li></ul>
 <h2 id="warranty">אחריות</h2>${warranty}
-<h2 id="terms">תקנון</h2><p>הקנייה באתר כפופה לחוק הגנת הצרכן. המחירים בשקלים. אם נפלה טעות במחיר או שהמוצר אזל, נודיע לכם ונחזיר את מלוא הסכום אם כבר שולם. האחריות לשימוש במסך בזמן נהיגה, לפי חוקי התנועה, היא על הנהג.</p>
-<h2 id="privacy">פרטיות</h2><p>בהזמנה אנחנו מבקשים שם, טלפון, מייל וכתובת, כדי לטפל בהזמנה ולשלוח אותה. הפרטים מועברים לספק ששולח את המוצר ולחברת המשלוחים, וייתכן שהם מחוץ לישראל, ול-FormSubmit, השירות שמעביר אלינו את טופס ההזמנה. התשלום נעשה ב-PayPal, ופרטי הכרטיס לא מגיעים אלינו.</p><p>הסל ופרטי המשלוח נשמרים בדפדפן שלכם כדי שלא תצטרכו להקליד שוב.${store.gaId ? ' אנחנו מודדים שימוש באתר עם Google Analytics, בלי לשלוח אליו שם, טלפון, מייל או כתובת.' : ''} כדי לעיין בפרטים שלכם, לתקן או למחוק אותם, פנו אלינו: ${mail}.</p><p><button class="btn ghost" type="button" data-forget>מחיקת הפרטים מהמכשיר הזה</button> <span data-forgot role="status"></span></p>
+<h2 id="terms">תקנון</h2><p>הקנייה באתר כפופה לחוק הגנת הצרכן. המחירים בשקלים. אם נפלה טעות במחיר או שהמוצר אזל, נודיע לכם ונחזיר את מלוא הסכום אם כבר שולם. בזמן נסיעה מותר להציג לנהג ניווט, ואסור לצפות בווידאו. יש לפעול לפי חוקי התנועה.</p>
+<h2 id="privacy">פרטיות</h2><p>בהזמנה אנחנו מבקשים שם, טלפון, מייל וכתובת, כדי לטפל בהזמנה ולשלוח אותה. אין חובה בחוק למסור אותם, אבל בלעדיהם אי אפשר לשלוח. בטופס ביטול עסקה אפשר לציין גם מספר זהות. הפרטים מההזמנה מועברים לספק ששולח את המוצר ולחברת המשלוחים, וייתכן שהם מחוץ לישראל, ול-FormSubmit, השירות שמעביר אלינו את טופס ההזמנה ואת טופס הביטול. התשלום נעשה ב-PayPal, ופרטי הכרטיס לא מגיעים אלינו.</p><p>הסל ופרטי המשלוח נשמרים בדפדפן שלכם כדי שלא תצטרכו להקליד שוב.${store.gaId ? ' אנחנו מודדים שימוש באתר עם Google Analytics, בלי לשלוח אליו שם, טלפון, מייל, כתובת או מספר זהות.' : ''} כדי לעיין בפרטים שלכם, לתקן או למחוק אותם, פנו אלינו: ${mail}.</p><p><button class="btn ghost" type="button" data-forget>מחיקת הפרטים מהמכשיר הזה</button> <span data-forgot role="status"></span></p>
 <h2 id="a11y">נגישות</h2><p>האתר בנוי לשימוש במקלדת ובקורא מסך, עם ניגודיות גבוהה וטקסט שאפשר להגדיל. לא נעשתה לו עדיין בדיקת נגישות חיצונית. נתקלתם בבעיה? פנו אלינו: ${mail}.</p></div>`
 });
 page({
   path: 'cancel/', title: 'ביטול עסקה | Dashli', desc: 'טופס לביטול עסקה.',
-  body: () => `<div class="wrap prose"><h1>ביטול עסקה</h1>${store.email && store.ordersOpen ? `<p>מלאו את הפרטים ונחזור אליכם במייל עם אישור.</p><form class="form" data-cancel style="margin-top:24px;max-width:460px" novalidate><label>מספר הזמנה (אם יש)<input name="order"></label><label>שם מלא<input name="name" autocomplete="name" required></label><label>מייל או טלפון<input name="contact" required></label><label>סיבה (לא חובה)<textarea name="reason" rows="3"></textarea></label><p class="err" role="alert"></p><button class="btn">שליחת בקשת ביטול</button></form>` : `<p>הטופס ייפתח יחד עם פתיחת המכירה. עדיין אי אפשר להזמין באתר.</p>${store.email ? `<p>לשאלות: ${mail}</p>` : ''}`}</div>`
+  body: () => `<div class="wrap prose"><h1>ביטול עסקה</h1>${store.email && store.ordersOpen ? `<p>מלאו את הפרטים ונחזור אליכם במייל עם אישור.</p><form class="form" data-cancel style="margin-top:24px;max-width:460px" novalidate><label>מספר הזמנה (אם יש)<input name="order"></label><label>שם מלא<input name="name" autocomplete="name" required></label><label>מייל או טלפון<input name="contact" required></label><label>מספר זהות (לא חובה)<input name="idn" inputmode="numeric" maxlength="9" autocomplete="off" aria-describedby="idWhy"></label><p class="note" id="idWhy">החוק מבקש לציין אותו בהודעת ביטול.</p><label>סיבה (לא חובה)<textarea name="reason" rows="3"></textarea></label><p class="err" role="alert"></p><button class="btn">שליחת בקשת ביטול</button></form>` : `<p>הטופס ייפתח יחד עם פתיחת המכירה. עדיין אי אפשר להזמין באתר.</p>${store.email ? `<p>לשאלות: ${mail}</p>` : ''}`}</div>`
 });
+
+// החנות לא נפתחת אם פרטי העסק לא מופיעים בפועל בעמוד המידע
+if (store.ordersOpen) { const info = readFileSync(join(out, 'info/index.html'), 'utf8'); for (const k of ['businessName', 'businessId', 'businessAddress']) if (!info.includes(esc(store[k]))) { console.error(`הבנייה נעצרה: ${k} לא מופיע בעמוד המידע`); process.exit(1); } }
 
 rmSync(join(out, 'fonts'), { recursive: true, force: true });
 cpSync('src/fonts', join(out, 'fonts'), { recursive: true });

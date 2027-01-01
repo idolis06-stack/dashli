@@ -212,7 +212,27 @@ if (S.email) { flush(); addEventListener('online', flush); }
 const details = (o, status) => ({
   _subject: `${status} ${o.id} · ${nis(o.total)}`, 'מצב': status, 'מספר הזמנה': o.id, 'סכום': nis(o.total), 'מוצרים': o.lines.join('\n'),
   'שם': o.to.name, 'טלפון': o.to.phone, 'מייל': o.to.email, 'רחוב': o.to.street, 'דירה': o.to.apt || '-', 'עיר': o.to.city, 'מיקוד': o.to.zip || '-', 'הערות': o.to.note || '-',
-  'מזהה תשלום': o.paymentId || '-', 'מקור הגעה': read('source', '-')
+  'מזהה תשלום': o.paymentId || '-', 'מקור הגעה': read('source', '-'), 'מסמך לקונה': docOf(o).map(([k, v]) => `${k}: ${v}`).join('\n')
+});
+
+/* ---- המסמך לקונה: מוצג בתשלום ובסיום, וחלק מהמייל שמגיע לחנות. FormSubmit לא שולח עותק לקונה ב-ajax, אז לא כותבים שנשלח ---- */
+const docOf = o => {
+  const row = (k, v) => v ? [[k, v]] : [], each = f => [...new Set(o.items.map(l => { const p = S.products[l.id], v = f(p); return v ? `${p.name}: ${v}` : ''; }))].filter(Boolean).join('\n');
+  return [
+    ...row('העסק', S.business), ...row('יצירת קשר', S.email), ['מספר הזמנה', o.id], ['תאריך', o.date], ['מוצרים', o.lines.join('\n')],
+    ...row('תכונות עיקריות', each(p => p.specs?.slice(0, 6).map(([k, v]) => `${k} ${v}`).join(', '))), ['סכום כולל', nis(o.total)], ['תשלום', 'תשלום אחד ב-PayPal'], ...row('מסי יבוא', S.taxNote),
+    ['אספקה', each(p => `${p.ship.min} עד ${p.ship.max} ימי עסקים`) + `\nמשלוח לכתובת: ${[o.to.street, o.to.apt, o.to.city].filter(Boolean).join(', ')}`],
+    ...row('יצרן', each(p => p.maker)), ...row('ארץ ייצור', each(p => p.origin)), ...row('אחריות', each(p => p.warranty)),
+    ['ביטול עסקה', `תוך 14 יום מקבלת המוצר או מקבלת המסמך הזה, לפי המאוחר. ${S.cancel}`], ['תנאים נוספים', `${S.siteUrl}info/`]
+  ];
+};
+const docRows = o => docOf(o).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v).replace(/\n/g, '<br>')}</dd>`).join('');
+const docBox = o => `<details class="deal"><summary>מסמך עם פרטי העסקה</summary><dl>${docRows(o)}</dl><button class="btn ghost full" type="button" data-doc>שמירת המסמך</button></details>`;
+body.addEventListener('click', e => {
+  if (!e.target.closest('[data-doc]')) return;
+  const html = `<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>הזמנה ${order.id}</title><style>body{font:16px/1.6 Arial,sans-serif;max-width:640px;margin:32px auto;padding:0 16px}dt{font-weight:700;margin-top:14px}dd{margin:0}</style><h1>פרטי העסקה, ${esc(S.name)}</h1><dl>${docRows(order)}</dl></html>`;
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([html], { type: 'text/html' })), download: `dashli-${order.id}.html` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 });
 
 /* ---- PayPal ---- */
@@ -260,7 +280,7 @@ const render = () => {
   pill.hidden = step !== 'cart' || !n; pill.textContent = n === 1 ? 'מוצר אחד' : `${n} מוצרים`;
   prog.hidden = !n || at < 0; [...prog.children].forEach((li, i) => { li.className = i < at ? 'was' : ''; if (i === at) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
   if (step === 'done') {
-    body.innerHTML = `<span class="orb ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><p>תודה, ${esc(order.to.name)}.</p><p style="margin-top:10px">מספר ההזמנה: <b>${order.id}</b></p><p style="margin-top:10px">${order.paid ? 'התשלום עבר.' : 'התשלום נמצא בבדיקה ב-PayPal.'} ${order.sent === false ? `פרטי המשלוח עוד לא הגיעו אלינו. האתר ינסה שוב כשתחזרו אליו. ליתר ביטחון כתבו ל-${esc(S.email)} עם מספר ההזמנה.` : 'נכתוב לכם למייל כשהחבילה תצא.'}</p>`;
+    body.innerHTML = `<span class="orb ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><p>תודה, ${esc(order.to.name)}.</p><p style="margin-top:10px">מספר ההזמנה: <b>${order.id}</b></p><p style="margin-top:10px">${order.paid ? 'התשלום עבר.' : 'התשלום נמצא בבדיקה ב-PayPal.'} ${order.sent === false ? `פרטי המשלוח עוד לא הגיעו אלינו. האתר ינסה שוב כשתחזרו אליו. ליתר ביטחון כתבו ל-${esc(S.email)} עם מספר ההזמנה.` : 'נכתוב לכם למייל כשהחבילה תצא.'}</p>${docBox(order)}`;
     foot.innerHTML = '<button class="btn full" type="button">סגירה</button>'; foot.firstChild.onclick = () => dlg.close(); return;
   }
   if (!cart.length) {
@@ -273,7 +293,7 @@ const render = () => {
     $('.btn', foot).onclick = () => { show('form'); ev('begin_checkout', ecom()); };
   } else if (step === 'form') {
     const to = read('address', {});
-    body.innerHTML = `<form class="form" id="addr" novalidate>${FIELDS.map(([k, t, ac, ty]) => `<label>${t}<input name="${k}" type="${ty}" autocomplete="${ac}" value="${esc(to[k] || '')}"${k === 'zip' ? ' inputmode="numeric" maxlength="7"' : ''}></label>`).join('')}<label>הערות לשליח (לא חובה)<textarea name="note" rows="2">${esc(to.note || '')}</textarea></label><p class="err" role="alert"></p></form>`;
+    body.innerHTML = `<form class="form" id="addr" novalidate>${FIELDS.map(([k, t, ac, ty]) => `<label>${t}<input name="${k}" type="${ty}" autocomplete="${ac}" value="${esc(to[k] || '')}"${k === 'zip' ? ' inputmode="numeric" maxlength="7"' : ''}></label>`).join('')}<label>הערות לשליח (לא חובה)<textarea name="note" rows="2">${esc(to.note || '')}</textarea></label><p class="note">הפרטים משמשים לטיפול בהזמנה ולמשלוח, ומועברים לספק ולחברת המשלוחים. אין חובה בחוק למסור אותם, אבל בלעדיהם אי אפשר לשלוח. עוד ב<a href="${$('footer a[href*="#privacy"]').getAttribute('href')}" target="_blank">עמוד הפרטיות</a>.</p><p class="err" role="alert"></p></form>`;
     foot.innerHTML = sumRow() + '<button class="btn full" form="addr">המשך לתשלום</button><button class="btn ghost full" type="button">חזרה לסל</button>';
     $('.ghost', foot).onclick = () => show('cart');
     $('#addr').onsubmit = e => {
@@ -283,11 +303,11 @@ const render = () => {
       if (bad) { f.elements[bad[0]].setAttribute('aria-invalid', 'true'); f.elements[bad[0]].focus(); ev('checkout_error', { field: bad[0] }); return; }
       write('address', to);
       const sig = JSON.stringify([cart, to]);
-      if (order?.sig !== sig) order = { id: newId(), sig, to, total: total(), lines: cart.map(l => `${nameOf(l)}\u200f, כמות ${l.q}, ${nis(priceOf(l) * l.q)}`) };
+      if (order?.sig !== sig) order = { id: newId(), date: new Date().toLocaleDateString('he-IL'), items: cart.map(l => ({ ...l })), sig, to, total: total(), lines: cart.map(l => `${nameOf(l)}\u200f, כמות ${l.q}, ${nis(priceOf(l) * l.q)}`) };
       ev('add_shipping_info', ecom()); show('pay');
     };
   } else {
-    body.innerHTML = `<p>הזמנה <b>${order.id}</b></p><p class="note">${order.lines.map(esc).join('<br>')}<br>${esc(order.to.name)}, ${esc(order.to.street)}, ${esc(order.to.city)}</p><div id="pp" style="margin-top:22px"><p class="note">טוען את PayPal</p></div><p class="err" id="ppMsg" role="alert" style="margin-top:10px"></p><p class="note" style="margin-top:14px">בתשלום אתם מאשרים את <a href="${$('footer a[href*="#terms"]').getAttribute('href')}" target="_blank">התקנון</a>.</p>`;
+    body.innerHTML = `<p>הזמנה <b>${order.id}</b></p><p class="note">${order.lines.map(esc).join('<br>')}<br>${esc(order.to.name)}, ${esc(order.to.street)}, ${esc(order.to.city)}</p><div id="pp" style="margin-top:22px"><p class="note">טוען את PayPal</p></div><p class="err" id="ppMsg" role="alert" style="margin-top:10px"></p><p class="note" style="margin-top:14px">בתשלום אתם מאשרים את <a href="${$('footer a[href*="#terms"]').getAttribute('href')}" target="_blank">התקנון</a>.</p>${S.business ? `<p class="note" style="margin-top:14px">העסק: ${esc(S.business)}</p>` : ''}${docBox(order)}`;
     foot.innerHTML = sumRow() + '<button class="btn ghost full" type="button">חזרה לפרטים</button>'; $('.ghost', foot).onclick = () => show('form');
     if (S.paypalClientId) payButtons();
     else {
@@ -321,7 +341,7 @@ $('[data-cancel]')?.addEventListener('submit', async e => {
   if (!d.name.trim() || !d.contact.trim()) { err.textContent = 'צריך שם, ומייל או טלפון.'; return; }
   d.order = d.order.trim() || 'לא צוין';
   btn.disabled = true; err.textContent = '';
-  try { await post({ _subject: `בקשת ביטול ${d.order}`, 'מספר הזמנה': d.order, 'שם': d.name, 'קשר': d.contact, 'סיבה': d.reason || '-' }); f.innerHTML = '<p><b>בקשת הביטול נשלחה.</b> נחזור אליכם עם אישור.</p>'; ev('cancel_request'); }
+  try { await post({ _subject: `בקשת ביטול ${d.order}`, 'מספר הזמנה': d.order, 'שם': d.name, 'קשר': d.contact, 'מספר זהות': d.idn.trim() || 'לא צוין', 'סיבה': d.reason || '-' }); f.innerHTML = '<p><b>בקשת הביטול נשלחה.</b> נחזור אליכם עם אישור.</p>'; ev('cancel_request'); }
   catch { btn.disabled = false; err.textContent = `השליחה נכשלה. נסו שוב או כתבו ל-${S.email}.`; }
 });
 })();
