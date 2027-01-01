@@ -2,12 +2,12 @@
   "name": "Dashli",
   "siteUrl": "https://dashli.store/",
   "ordersOpen": false,
-  "email": "",
-  "businessName": "",
+  "email": "dashli.israel@gmail.com",
+  "businessName": "Dashli",
   "businessId": "",
   "paypalClientId": "",
-  "paypalMe": "",
+  "paypalMe": "pixluxstore",
+  "paypalName": "PIXLUX",
   "gaId": "G-L3L9JHSWYX",
-  "warrantyMonths": null,
   "taxNote": ""
 }

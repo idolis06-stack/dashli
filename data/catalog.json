@@ -23,6 +23,7 @@
   ],
   "products": [
     {
+      "warranty": 12,
       "id": "max",
       "category": "car",
       "name": "Dashli Max",
@@ -97,6 +98,7 @@
       }
     },
     {
+      "warranty": 12,
       "id": "one",
       "category": "car",
       "name": "Dashli One",
@@ -402,6 +404,7 @@
       "shipEstimate": "כ-3 עד 6 שבועות"
     },
     {
+      "hidden": true,
       "id": "inflator",
       "category": "road",
       "name": "מנפח צמיגים נייד",

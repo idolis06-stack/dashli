@@ -84,7 +84,7 @@ const fill = async (p, over = {}) => { const v = { name: 'ישראל בדיקה'
   await p.locator('.ft .btn').first().click(); await fill(p, { phone: '12' }); await p.locator('.ft .btn').first().click();
   assert.match(await p.locator('#addr .err').innerText(), /טלפון/);
   await fill(p); await p.locator('.ft .btn').first().click();
-  assert.match(await p.locator('#pp a').getAttribute('href'), /demo\/500ILS$/);
+  assert.match(await p.locator('#pp a').getAttribute('href'), /demo\/500ILS$/); assert.match(await p.locator('#pp').innerText(), /יופיע השם בדיקת חשבון/);
   await p.goBack(); await p.locator('#addr').waitFor(); await p.locator('.ft .btn').first().click(); await p.locator('#pp a').waitFor(); // אחורה חוזר לפרטים
   await p.waitForFunction(() => /התקבלו/.test(document.querySelector('#sendState').textContent));
   assert.equal(sent.length, 1); assert.match(sent[0]['מקור הגעה'], /tiktok/); assert.match(sent[0]['מוצרים'], /Dashli Max/);

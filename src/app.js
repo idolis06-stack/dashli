@@ -292,7 +292,7 @@ const render = () => {
     if (S.paypalClientId) payButtons();
     else {
       const o = order;
-      $('#pp').innerHTML = `<a class="btn full" target="_blank" rel="noopener" href="https://paypal.me/${encodeURIComponent(S.paypalMe)}/${o.total}ILS">תשלום ${nis(o.total)} ב-PayPal</a><p class="note" id="sendState" style="margin-top:12px">שולחים את פרטי ההזמנה</p>`;
+      $('#pp').innerHTML = `<a class="btn full" target="_blank" rel="noopener" href="https://paypal.me/${encodeURIComponent(S.paypalMe)}/${o.total}ILS">תשלום ${nis(o.total)} ב-PayPal</a>${S.paypalName ? `<p class="note" style="margin-top:12px">בעמוד התשלום יופיע השם <bdi>${esc(S.paypalName)}</bdi>. זה החשבון שלנו ב-PayPal.</p>` : ''}<p class="note" id="sendState" style="margin-top:12px">שולחים את פרטי ההזמנה</p>`;
       $('#pp a').onclick = () => ev('add_payment_info', { payment_type: 'paypal_me', ...ecom() });
       queue(o.id, 'pending', details(o, 'ממתין לתשלום')).then(ok => { const s = $('#sendState'); if (s && order === o) s.textContent = ok ? `פרטי ההזמנה התקבלו. כתבו את המספר ${o.id} בהערה לתשלום.` : `פרטי ההזמנה עוד לא נשלחו, וננסה שוב. אם שילמתם, כתבו ל-${S.email} עם המספר ${o.id}.`; });
     }
