@@ -8,8 +8,10 @@ for p in json.load(open('data/catalog.json', encoding='utf8'))['products']:
         continue
     bg = Image.new('RGB', (W, H), '#EDEFF2')
     if p['id'] == 'max':  # המוצר המוביל, וגם דף הבית: התמונה ברכב
-        im = Image.open(os.path.join(media, 'car-day.webp')).convert('RGB'); h = round(im.width * H / W); y = (im.height - h) // 2
+        im = Image.open(os.path.join(media, 'max-road.webp')).convert('RGB'); h = round(im.width * H / W); y = (im.height - h) // 2
         bg = im.crop((0, y, im.width, y + h)).resize((W, H), Image.LANCZOS)
     else:
-        im = Image.open(os.path.join(media, p['images'][0] + '.webp')).convert('RGBA'); s = 700; im = im.resize((s, s), Image.LANCZOS); bg.paste(im, ((W - s) // 2, (H - s) // 2), im)
+        # התמונה המרובעת במרכז, והקיר והשולחן נמתחים לצדדים
+        im = Image.open(os.path.join(media, p['images'][0] + '.webp')).convert('RGB'); s = 760; im = im.resize((s, s), Image.LANCZOS).crop((0, (s - H) // 2, s, (s - H) // 2 + H)); x = (W - s) // 2
+        bg.paste(im.crop((0, 0, 1, H)).resize((x, H)), (0, 0)); bg.paste(im.crop((s - 1, 0, s, H)).resize((W - x - s, H)), (x + s, 0)); bg.paste(im, (x, 0))
     bg.save(out, quality=84, optimize=True)

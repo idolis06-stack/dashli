@@ -136,3 +136,6 @@ dialog.cart[open]{display:flex;flex-direction:column;transform:none}dialog.cart:
 
 .undo{margin-top:26px}.deal summary:after{content:"+";font:300 24px/1 var(--head)}.deal[open] summary:after{content:"–"}.undo p{margin-top:12px}
 .deal{margin-top:18px;border-color:#E3E7ED}.deal summary{padding:14px 0;font-size:16px}.deal dt{font-weight:600;margin-top:10px}.deal dd{margin:0;color:var(--soft);overflow-wrap:anywhere}.deal .btn{margin:16px 0}
+/* הקיר והשולחן של תמונות המוצר נמשכים לצדדים כשהמסגרת רחבה מהתמונה */
+@media(max-width:900px){.main{background:linear-gradient(#E0E0DC 0%,#E0E1DA 20%,#DBDAD4 40%,#BBBAB1 51%,#CAC8C0 52.5%,#D0D0C8 54%,#F1F1F1 70%,#F6F7F7 85%,#F7F6F9 100%) left/50% 100% no-repeat,linear-gradient(#D1CFCB 0%,#D8D8D0 20%,#DEE0DA 40%,#CAC9C5 51%,#D5D4CF 52.5%,#D8D7D0 54%,#DDDED7 70%,#E0E1DA 85%,#E2E3E0 100%) right/50% 100% no-repeat}}
+.story .tag{bottom:auto;top:14px}
